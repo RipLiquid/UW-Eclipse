@@ -1,4 +1,4 @@
-# V1 local Chrome validation
+# Local Chrome validation
 
 ## Test priorities
 
@@ -47,3 +47,11 @@ OLED Dark smoke testing covered the dashboard, course cards, course content, ass
 All six Node route and frame policy tests pass. The isolated browser smoke test passed with all three palettes, shadow components, interface and editor frames, authored-frame protection, excluded route transitions and Site default restoration.
 
 The browser layout regression fixture also passes in GitHub Dark and OLED Dark, including matching original table, download card and button dimensions and restoration of the original appearance.
+
+## V2 follow-up
+
+- Reloaded the unpacked extension in Chrome and confirmed the new GitHub Dark default and the direct Report an issue link to the GitHub Issues tab.
+- Checked the Groups member dialog, available-groups empty state, Rubrics search filters and rubric preview.
+- Fixed an incorrect highlight that made every overall rubric level appear selected. Verified in graded assignment feedback that only the achieved level is highlighted and that the criterion checkmarks, score cells and total border are legible.
+- Automated regression checks pass for both palettes, including selected and unselected rubric levels, original dimensions, theme restoration, migrated preferences and the Issues link.
+- Remaining follow-up includes rechecking the ungraded rubric preview in Chrome after the fix, its thin overall-score divider and the CSV topic viewer.

@@ -40,9 +40,27 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-widget"><ul class="d2l-datalist-no-padding">
     <li class="d2l-datalist-item">First announcement</li><li class="d2l-datalist-item">Second announcement</li>
   </ul></div>
+  <d2l-rubric-criteria-group></d2l-rubric-criteria-group>
+  <d2l-rubric-overall-score></d2l-rubric-overall-score>
+  <d2l-rubric-total-score></d2l-rubric-total-score>
   <script>customElements.define('d2l-empty-state-simple', class extends HTMLElement {
     constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
       '<style>:host{display:block;border:1px solid #cdd5dc}.state-container{background:white}</style><div class="state-container">No items</div>'; }
+  });
+  customElements.define('d2l-rubric-criteria-group', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>th, td.criteria{background:#f6f7f8}td{background:white}.selected{background:#d8eeff}</style>' +
+      '<table><tr><th>Criterion</th><th>Level</th><th>Score</th></tr>' +
+      '<tr><td class="criteria">Criterion</td><td class="criterion-cell selected">Achieved</td><td class="out-of">1 / 1</td></tr></table>'; }
+  });
+  customElements.define('d2l-rubric-overall-score', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>.overall-level{background:white;border:1px solid #cdd5dc}.overall-level[data-achieved]{background:#d8eeff;border-color:#006fbf}</style>' +
+      '<div class="overall-level" data-achieved>Level 1</div><div class="overall-level">Level 2</div>'; }
+  });
+  customElements.define('d2l-rubric-total-score', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>.out-of-container{border:1px solid #cdd5dc}</style><div class="out-of-container">Total</div>'; }
   });</script>
 </body></html>`;
 
@@ -50,6 +68,10 @@ async function snapshot(page) {
   return page.evaluate(() => {
     const bg = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
     const host = document.querySelector("d2l-empty-state-simple");
+    const rubric = document.querySelector("d2l-rubric-criteria-group").shadowRoot;
+    const overall = document.querySelector("d2l-rubric-overall-score").shadowRoot;
+    const total = document.querySelector("d2l-rubric-total-score").shadowRoot;
+    const rubricStyle = (shadow, selector) => getComputedStyle(shadow.querySelector(selector));
     return {
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
       header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
@@ -59,6 +81,14 @@ async function snapshot(page) {
       selected: bg(".vui-selected"), empty: getComputedStyle(host.shadowRoot.querySelector(".state-container")).backgroundColor,
       emptyBorder: getComputedStyle(host).borderTopColor,
       firstDivider: getComputedStyle(document.querySelector(".d2l-widget li:first-child")).borderTopColor,
+      rubricHeader: rubricStyle(rubric, "th").backgroundColor,
+      rubricCriterion: rubricStyle(rubric, ".criteria").backgroundColor,
+      rubricScore: rubricStyle(rubric, ".out-of").backgroundColor,
+      rubricSelected: rubricStyle(rubric, ".selected").backgroundColor,
+      overallSelected: rubricStyle(overall, "[data-achieved]").backgroundColor,
+      overallUnselected: rubricStyle(overall, ".overall-level:not([data-achieved])").backgroundColor,
+      overallUnselectedBorder: rubricStyle(overall, ".overall-level:not([data-achieved])").borderTopColor,
+      rubricTotalBorder: rubricStyle(total, ".out-of-container").borderTopColor,
       dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture"].map(selector => {
         const { width, height } = document.querySelector(selector).getBoundingClientRect();
         return [width, height];
@@ -143,8 +173,16 @@ async function testPopup(browser) {
       assert.equal(actual.empty, base);
       assert.equal(actual.emptyBorder, border);
       assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.rubricHeader, surface);
+      assert.equal(actual.rubricCriterion, surface);
+      assert.equal(actual.rubricScore, base);
+      assert.equal(actual.rubricSelected, selected);
+      assert.equal(actual.overallSelected, selected);
+      assert.equal(actual.overallUnselected, base);
+      assert.equal(actual.overallUnselectedBorder, border);
+      assert.equal(actual.rubricTotalBorder, border);
       assert.deepEqual(actual.dimensions, original.dimensions);
-      console.log(`${theme}: table, download card, sidebar, empty state and original dimensions passed`);
+      console.log(`${theme}: table, download card, sidebar, empty state, rubric states and original dimensions passed`);
     }
     await page.evaluate(() => controller.setTheme("site"));
     assert.deepEqual(await snapshot(page), original);

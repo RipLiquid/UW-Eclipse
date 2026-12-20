@@ -150,18 +150,33 @@
       border-color: var(--uw-border) !important;
     }
     :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) :is(table, tbody, tr, td, th) {
-      background-color: var(--uw-surface) !important;
+      background-color: var(--uw-page) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) :is(th, td.criteria, td.out-of) {
-      background-color: var(--uw-raised) !important;
+    :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) :is(th, td.criteria) {
+      background-color: var(--uw-surface) !important;
+    }
+    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level {
+      background-color: var(--uw-page) !important;
+      color: var(--uw-text) !important;
+      border-color: var(--uw-border) !important;
     }
     :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) td.criterion-cell.selected,
-    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level {
+    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level[data-achieved] {
       background-color: var(--uw-selected) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-link) !important;
+    }
+    :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]),
+    :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]) .out-of-container,
+    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .rubric-overall-score-header {
+      border-color: var(--uw-border) !important;
+    }
+    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level[data-achieved] d2l-icon[icon="tier1:check"],
+    :host(d2l-rubric-criterion-cell):host-context(html[data-uw-learn-theme]) d2l-icon[icon="tier1:check"] {
+      --d2l-icon-fill-color: var(--uw-link) !important;
+      color: var(--uw-link) !important;
     }
     :host(d2l-rubric-criterion-cell):host-context(html[data-uw-learn-theme]) .cell-container {
       color: var(--uw-text) !important;
