@@ -1,0 +1,49 @@
+# V1 local Chrome validation
+
+## Test priorities
+
+GitHub Dark is the primary test palette. OLED Dark is the secondary palette. Native Dark remains in the V1 preview for comparison, and Site default remains available to restore the original interface.
+
+The next version will remove the Native Dark appearance option and make the modern charcoal-and-blue palette the default, including the extension popup. OLED Dark will remain available.
+
+## Authenticated LEARN checks
+
+| Area | Verified in GitHub Dark |
+|---|---|
+| Dashboard | Course images and card labels, term tabs, system status, announcement widget, course selector, All Courses dialog and advanced course search |
+| Course homepage | Course branding, announcements, updates widget and navigation |
+| Content | Classic module navigation, selection, completion marks, topic links and progress bar, document viewer shell |
+| Assessments | Gradebook, Dropbox list, open assignment form, attachment dialog, submission history, feedback rubric, quiz list, completed quiz submissions and result, survey list |
+| Communication | Email composer, nested interface and editor frames, populated discussion forum and topic list, blank discussion composer, announcements list |
+| Calendar | Agenda, Day, Week, Month and List views, selected day, empty states, course-colored events and event popover |
+| Class progress | Summary and all ten detail pages opened, including grades, content, discussion, assignments, quizzes, checklists, surveys and access histories. Corrected chart tracks and selection colors. |
+| Other tools | Awards, Checklist, Groups, Classlist, Media Library, Rubrics, Account Settings, Notifications and Profile |
+| Responsive | Narrow layout and open navigation drawer at 300% Chrome zoom, with original 110% zoom restored |
+| Appearance switching | Live switching among palettes and Site default, reload, new tabs, same-site navigation, and theme resumption after excluded pages |
+
+OLED Dark smoke testing covered the dashboard, course cards, course content, assignment form and editor, and self-registration exclusion. GitHub Dark was restored as the active preference.
+
+## Compatibility fixes made during validation
+
+- Readable course cards, Waterloo wordmark and profile navigation text.
+- Legacy table headers, category rows, date captions, selected modules, completion icons, and breadcrumbs.
+- Feedback rubric cells and sticky action buttons, completed quiz question headers and selected-answer indicators.
+- Nested editor toolbar, word count, email recipient controls and attachment dialog.
+- Calendar event popup labels, progress chart fills and strokes, Awards filters and empty states, and advanced course result count.
+- Redirected quiz and survey list routes remain eligible for the dark palette.
+- Download-only content topic cards retain the original single bordered-card layout with a visible Download button, legible file metadata, a readable activity icon and a themed expandable content navigator. Verified with a ZIP topic in GitHub and OLED.
+- Follow-up screenshot comparisons verified Groups, Dropbox, Rubrics, Quiz List, Checklists and the announcement widget against their original layout hierarchy. Grid wrappers remain transparent, ordinary row headings share the row surface, actual category rows retain distinct shading, and empty-state borders use the theme palette.
+
+## Exclusions and remaining coverage
+
+- Self-registration visibly restores the original site theme in Chrome under both GitHub and OLED. No registration was performed.
+- Active quiz attempts and live survey-taking are excluded by route and frame policy. These workflows were verified using controlled fixtures and route tests because active assessments were deliberately left untouched.
+- PDFs, course images, embedded course-authored documents and external tools keep their authored appearance. Instructor-defined rich-text colors can have variable contrast against the dark shell.
+- Some late-loading custom elements briefly retain their original styling until the shadow compatibility rules apply.
+- Administrator-only views, unavailable populated tool variants, discussion reply and full submission workflows, third-party tools, and formal accessibility testing still require appropriate test accounts or fixtures. No messages, discussion posts, files or settings changes were submitted during the live test.
+
+## Automated checks
+
+All six Node route and frame policy tests pass. The isolated browser smoke test passed with all three palettes, shadow components, interface and editor frames, authored-frame protection, excluded route transitions and Site default restoration.
+
+The browser layout regression fixture also passes in GitHub Dark and OLED Dark, including matching original table, download card and button dimensions and restoration of the original appearance.

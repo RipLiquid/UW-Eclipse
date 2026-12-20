@@ -1,0 +1,111 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { chromium } = require(process.argv[2] || "playwright-core");
+
+const root = path.resolve(__dirname, "..");
+const css = fs.readFileSync(path.join(root, "theme.css"), "utf8");
+const core = fs.readFileSync(path.join(root, "theme-core.js"), "utf8");
+const fixture = `<!doctype html><html><head><style>
+  body { background: white; color: #202122; }
+  .d2l-grid-container { padding: 16px 0; }
+  .d2l-table { border-collapse: collapse; background: #fff; }
+  .d2l-table td, .d2l-table th { border: 1px solid #cdd5dc; padding: 10px; }
+  .d_gh > th, .d_ggl2 > td { background: #f6f7f8; }
+  th[scope=row] { background: #fff; }
+  .d2l-fileviewer > div { background: #fff; border: 1px solid #cdd5dc; width: 350px; padding: 20px; }
+  .d2l-button { background: #e3e9f1; border: 0; padding: 10px; }
+  .d2l-page-collapsepane-content, .d2l-page-collapsepane-content-inner { background: #fff; }
+  .vui-selected { background: #e3e9f1; }
+  .d2l-datalist-item { border-top: 1px solid #cdd5dc; }
+  .d2l-datalist-no-padding > li:first-child { border-top-color: transparent; }
+</style><style>${css}</style></head><body class="d2l-tiles-container">
+  <div class="d2l-grid-container">
+    <table class="d2l-table d2l-grid"><tbody>
+      <tr class="d_gh"><th>Column</th><th>Value</th></tr>
+      <tr class="d_ggl2"><td colspan="2">Category</td></tr>
+      <tr id="data-row"><th scope="row" class="d2l-table-cell-first">Item</th><td>Value</td></tr>
+      <tr id="note-row"><td class="d2l-table-cell-first d2l-table-cell-last" colspan="2">Note</td></tr>
+    </tbody></table>
+    <div class="grid-empty-state-container"><d2l-empty-state-simple></d2l-empty-state-simple></div>
+  </div>
+  <div class="d2l-fileviewer"><div>
+    <img class="d2l-image" alt="File"><div>Archive.zip<button class="d2l-button" id="d2l_fileviewer_fixture">Download</button></div>
+  </div></div>
+  <div class="d2l-page-collapsepane-content"><div class="d2l-page-collapsepane-content-inner">
+    <ul><li class="d2l-datalist-item vui-selected">Selected</li></ul>
+  </div></div>
+  <div class="d2l-widget"><ul class="d2l-datalist-no-padding">
+    <li class="d2l-datalist-item">First announcement</li><li class="d2l-datalist-item">Second announcement</li>
+  </ul></div>
+  <script>customElements.define('d2l-empty-state-simple', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>:host{display:block;border:1px solid #cdd5dc}.state-container{background:white}</style><div class="state-container">No items</div>'; }
+  });</script>
+</body></html>`;
+
+async function snapshot(page) {
+  return page.evaluate(() => {
+    const bg = selector => getComputedStyle(document.querySelector(selector)).backgroundColor;
+    const host = document.querySelector("d2l-empty-state-simple");
+    return {
+      page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
+      header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
+      rowHeading: bg("#data-row th"), note: bg("#note-row td"),
+      viewer: bg(".d2l-fileviewer"), card: bg(".d2l-fileviewer > div"),
+      download: bg("#d2l_fileviewer_fixture"), panel: bg(".d2l-page-collapsepane-content-inner"),
+      selected: bg(".vui-selected"), empty: getComputedStyle(host.shadowRoot.querySelector(".state-container")).backgroundColor,
+      emptyBorder: getComputedStyle(host).borderTopColor,
+      firstDivider: getComputedStyle(document.querySelector(".d2l-widget li:first-child")).borderTopColor,
+      dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture"].map(selector => {
+        const { width, height } = document.querySelector(selector).getBoundingClientRect();
+        return [width, height];
+      })
+    };
+  });
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const page = await browser.newPage();
+    await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({ contentType: "text/html", body: fixture }));
+    await page.addInitScript({ content: core + "\nwindow.controller = UWLearnDarkCore.createController();" });
+    await page.goto("https://learn.uwaterloo.ca/d2l/home");
+    const original = await snapshot(page);
+    const palettes = {
+      github: ["rgb(13, 17, 23)", "rgb(22, 27, 34)", "rgb(33, 38, 45)", "rgb(48, 54, 61)", "rgb(31, 52, 80)", "rgb(28, 33, 40)"],
+      oled: ["rgb(0, 0, 0)", "rgb(16, 16, 16)", "rgb(25, 25, 25)", "rgb(54, 54, 54)", "rgb(23, 46, 66)", "rgb(23, 23, 23)"]
+    };
+    for (const [theme, [base, surface, raised, border, selected, floating]] of Object.entries(palettes)) {
+      await page.evaluate(value => controller.setTheme(value), theme);
+      await page.waitForFunction(color => getComputedStyle(document.querySelector("d2l-empty-state-simple").shadowRoot.querySelector(".state-container")).backgroundColor === color, base);
+      const actual = await snapshot(page);
+      assert.equal(actual.page, base);
+      assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.table, base);
+      assert.equal(actual.header, surface);
+      assert.equal(actual.category, surface);
+      assert.equal(actual.row, base);
+      assert.equal(actual.rowHeading, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.note, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.viewer, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.card, base);
+      assert.equal(actual.download, raised);
+      assert.equal(actual.panel, floating);
+      assert.equal(actual.selected, selected);
+      assert.equal(actual.empty, base);
+      assert.equal(actual.emptyBorder, border);
+      assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
+      assert.deepEqual(actual.dimensions, original.dimensions);
+      console.log(`${theme}: table, download card, sidebar, empty state and original dimensions passed`);
+    }
+    await page.evaluate(() => controller.setTheme("site"));
+    assert.deepEqual(await snapshot(page), original);
+    console.log("Site default restoration passed");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

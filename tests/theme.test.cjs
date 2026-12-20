@@ -1,0 +1,87 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { normalizeTheme, pagePolicy, framePolicy } = require("../theme-core.js");
+const base = "https://learn.uwaterloo.ca";
+
+test("student tools, quiz lists, completed results and survey lists are eligible", () => {
+  for (const path of [
+    "/d2l/home", "/d2l/home/123",
+    "/d2l/le/content/123/Home", "/d2l/le/content/123/viewContent/456/View",
+    "/d2l/lms/dropbox/user/folder_submit_files.d2l",
+    "/d2l/lms/dropbox/user/folder_user_view_feedback.d2l",
+    "/d2l/lms/quizzing/quizzing.d2l?ou=123",
+    "/d2l/lms/quizzing/user/quizzes_list.d2l?ou=123",
+    "/d2l/lms/quizzing/user/quiz_submissions.d2l?ou=123",
+    "/d2l/lms/quizzing/user/quiz_submissions_attempt.d2l?ou=123",
+    "/d2l/lms/survey/surveys.d2l?ou=123",
+    "/d2l/lms/survey/user/surveys_list.d2l?ou=123",
+    "/d2l/le/userprogress/123/456/Quizzes/Details",
+    "/d2l/le/calendar/123", "/d2l/lms/email/frame.d2l?ou=123",
+    "/d2l/le/email/123/Compose"
+  ]) assert.equal(pagePolicy(base + path), "interface", path);
+});
+
+test("active and ambiguous assessments, survey answering and self-registration stay default", () => {
+  for (const path of [
+    "/d2l/lms/quizzing/user/quiz_summary.d2l?qi=42",
+    "/d2l/lms/quizzing/user/attempt/quiz_start_frame_auto.d2l",
+    "/d2l/lms/quizzing/user/attempt/quiz_attempt.d2l",
+    "/d2l/le/quizzes/123/456/attempt",
+    "/d2l/lms/quizzing/user/unknown.d2l",
+    "/d2l/lms/survey/user/survey_attempt.d2l",
+    "/d2l/le/surveys/123/456/take",
+    "/d2l/lms/legacy/selfregistration.d2l",
+    "/d2l/tools/selfregistration/course/index.asp",
+    "/d2l/common/dialogs/quickLink/quickLink.d2l?type=quiz"
+  ]) assert.equal(pagePolicy(base + path), "excluded", path);
+});
+
+test("other hosts, SSO, and course-authored files are outside the theme", () => {
+  for (const url of [
+    "https://adfs.uwaterloo.ca/adfs/ls/",
+    "https://learn.uwaterloo.ca/content/course/page.html",
+    "https://learn.uwaterloo.ca.example.com/d2l/home",
+    "http://learn.uwaterloo.ca/d2l/home",
+    "about:blank"
+  ]) assert.equal(pagePolicy(url), "outside", url);
+});
+
+test("normalizes existing settings to V1 palettes", () => {
+  for (const mode of ["native", "github", "oled", "site"]) {
+    assert.equal(normalizeTheme(mode), mode);
+  }
+  assert.equal(normalizeTheme("dark"), "native");
+  assert.equal(normalizeTheme("system"), "native");
+  assert.equal(normalizeTheme(undefined), "native");
+});
+
+function top(path) {
+  const win = { location: { href: base + path } };
+  win.parent = win;
+  win.top = win;
+  return win;
+}
+
+function frame(parent, url, classes) {
+  return {
+    parent, top: parent.top,
+    location: { href: url },
+    frameElement: { matches: selector => classes.some(c => selector.includes(c)) },
+  };
+}
+
+test("nested D2L UI frames are themed, authored frames remain default", () => {
+  const shell = top("/d2l/lms/email/frame.d2l");
+  assert.equal(framePolicy(frame(shell, base + "/d2l/le/email/123/Compose", [])), "interface");
+  assert.equal(framePolicy(frame(shell, "about:blank", ["tox-edit-area__iframe"])), "editor");
+  assert.equal(framePolicy(frame(shell, base + "/d2l/file.pdf", ["d2l-fileviewer-rendered-pdf"])), "outside");
+  assert.equal(framePolicy(frame(shell, base + "/d2l/le/content/123/viewContent/1/View", ["d2l-iframe-fit-user-content"])), "outside");
+});
+
+test("excluded ancestor overrides even normally eligible nested frames", () => {
+  const shell = top("/d2l/lms/quizzing/user/attempt/quiz_attempt.d2l");
+  const nested = frame(shell, base + "/d2l/le/content/123/Home", []);
+  assert.equal(framePolicy(nested), "excluded");
+  assert.equal(framePolicy(frame(nested, "about:blank", ["tox-edit-area__iframe"])), "excluded");
+});

@@ -1,0 +1,862 @@
+/* LEARN Dark V1. The root attribute is owned by the theme controller.
+   All compatibility rules are inert when the selected theme is Site Default
+   or when an excluded assessment or registration view is open. */
+
+html[data-uw-learn-theme],
+html[data-uw-learn-editor] {
+  color-scheme: dark;
+  --uw-page: #161718;
+  --uw-surface: #202122;
+  --uw-floating: #292b2d;
+  --uw-raised: #303335;
+  --uw-hover: #383c3f;
+  --uw-sunken: #101112;
+  --uw-border: #494c4e;
+  --uw-border-subtle: #303335;
+  --uw-text: #cdd5dc;
+  --uw-subtle: #a5adb4;
+  --uw-muted: #90989d;
+  --uw-link: #29a6ff;
+  --uw-link-hover: #75c8ff;
+  --uw-primary-ink: #101112;
+  --uw-focus: #70c5ff;
+  --uw-selected: #283d50;
+  --uw-success: #7dd89a;
+  --uw-success-bg: #183625;
+  --uw-warning: #ffc26b;
+  --uw-warning-bg: #412d15;
+  --uw-error: #ff9295;
+  --uw-error-bg: #442326;
+  --uw-info-bg: #1b3449;
+  --uw-overlay: rgb(0 0 0 / 70%);
+  --uw-shadow: rgb(0 0 0 / 65%);
+}
+
+html[data-uw-learn-theme="github"],
+html[data-uw-learn-editor="github"] {
+  --uw-page: #0d1117;
+  --uw-surface: #161b22;
+  --uw-floating: #1c2128;
+  --uw-raised: #21262d;
+  --uw-hover: #292e36;
+  --uw-sunken: #010409;
+  --uw-border: #30363d;
+  --uw-border-subtle: #21262d;
+  --uw-text: #e6edf3;
+  --uw-subtle: #b1bac4;
+  --uw-muted: #9198a1;
+  --uw-link: #58a6ff;
+  --uw-link-hover: #84c4ff;
+  --uw-primary-ink: #0d1117;
+  --uw-focus: #58a6ff;
+  --uw-selected: #1f3450;
+  --uw-success: #57d68d;
+  --uw-success-bg: #142d22;
+  --uw-warning: #eac55f;
+  --uw-warning-bg: #3b3117;
+  --uw-error: #ff919a;
+  --uw-error-bg: #3a1e25;
+  --uw-info-bg: #162d44;
+}
+
+html[data-uw-learn-theme="oled"],
+html[data-uw-learn-editor="oled"] {
+  --uw-page: #000000;
+  --uw-surface: #101010;
+  --uw-floating: #171717;
+  --uw-raised: #191919;
+  --uw-hover: #242424;
+  --uw-sunken: #000000;
+  --uw-border: #363636;
+  --uw-border-subtle: #262626;
+  --uw-text: #e6e6e6;
+  --uw-subtle: #bcbcbc;
+  --uw-muted: #9e9e9e;
+  --uw-link: #58a6ff;
+  --uw-link-hover: #84c4ff;
+  --uw-primary-ink: #000000;
+  --uw-focus: #58a6ff;
+  --uw-selected: #172e42;
+  --uw-success: #7dd89a;
+  --uw-success-bg: #0d2616;
+  --uw-warning: #ffd27a;
+  --uw-warning-bg: #34240c;
+  --uw-error: #ff9295;
+  --uw-error-bg: #361919;
+  --uw-info-bg: #112537;
+}
+
+html[data-uw-learn-theme] {
+  /* Brightspace uses these semantic variables within its web components and
+     shadow trees. Keep the original primitive --d2l-color-* palette intact. */
+  --d2l-theme-background-color-base: var(--uw-page) !important;
+  --d2l-theme-background-color-elevated: var(--uw-surface) !important;
+  --d2l-theme-background-color-floating: var(--uw-floating) !important;
+  --d2l-theme-background-color-sunken: var(--uw-sunken) !important;
+  --d2l-theme-background-color-interactive-faint-default: var(--uw-surface) !important;
+  --d2l-theme-background-color-interactive-faint-hover: var(--uw-hover) !important;
+  --d2l-theme-background-color-interactive-faint-disabled: color-mix(in srgb, var(--uw-surface), transparent) !important;
+  --d2l-theme-background-color-interactive-highlighted: var(--uw-selected) !important;
+  --d2l-theme-background-color-interactive-primary-default: var(--uw-link) !important;
+  --d2l-theme-background-color-interactive-primary-hover: var(--uw-link-hover) !important;
+  --d2l-theme-background-color-interactive-secondary-default: var(--uw-raised) !important;
+  --d2l-theme-background-color-interactive-secondary-hover: var(--uw-hover) !important;
+  --d2l-theme-background-color-interactive-tertiary-default: transparent !important;
+  --d2l-theme-background-color-interactive-tertiary-hover: var(--uw-raised) !important;
+  --d2l-theme-background-color-interactive-translucent-default: var(--uw-overlay) !important;
+  --d2l-theme-background-color-interactive-translucent-hover: var(--uw-link) !important;
+  --d2l-theme-border-color-standard: var(--uw-border) !important;
+  --d2l-theme-border-color-subtle: var(--uw-border-subtle) !important;
+  --d2l-theme-border-color-emphasized: var(--uw-muted) !important;
+  --d2l-theme-border-color-disabled: var(--uw-border-subtle) !important;
+  --d2l-theme-border-color-focus: var(--uw-focus) !important;
+  --d2l-theme-brand-color-primary-default: var(--uw-link) !important;
+  --d2l-theme-brand-color-primary-hover: var(--uw-link-hover) !important;
+  --d2l-theme-brand-color-highlight: var(--uw-selected) !important;
+  --d2l-theme-text-color-static-standard: var(--uw-text) !important;
+  --d2l-theme-text-color-static-subtle: var(--uw-subtle) !important;
+  --d2l-theme-text-color-static-faint: var(--uw-muted) !important;
+  --d2l-theme-text-color-static-inverted: var(--uw-primary-ink) !important;
+  --d2l-theme-text-color-static-disabled: color-mix(in srgb, var(--uw-muted), transparent 35%) !important;
+  --d2l-theme-text-color-interactive-default: var(--uw-link) !important;
+  --d2l-theme-text-color-interactive-hover: var(--uw-link-hover) !important;
+  --d2l-theme-icon-color-standard: var(--uw-subtle) !important;
+  --d2l-theme-icon-color-faint: var(--uw-muted) !important;
+  --d2l-theme-icon-color-active: var(--uw-link) !important;
+  --d2l-theme-icon-color-inverted: var(--uw-primary-ink) !important;
+  --d2l-theme-status-color-default: var(--uw-link) !important;
+  --d2l-theme-status-color-success: var(--uw-success) !important;
+  --d2l-theme-status-color-success-text: var(--uw-success) !important;
+  --d2l-theme-status-color-warning: var(--uw-warning) !important;
+  --d2l-theme-status-color-warning-text: var(--uw-warning) !important;
+  --d2l-theme-status-color-error: var(--uw-error) !important;
+  --d2l-theme-backdrop-background-color: var(--uw-sunken) !important;
+  --d2l-theme-backdrop-dialog-color: var(--uw-floating) !important;
+  --d2l-theme-badge-background-color: var(--uw-raised) !important;
+  --d2l-theme-badge-text-color: var(--uw-text) !important;
+  --d2l-theme-notification-background-color: var(--uw-warning) !important;
+  --d2l-theme-notification-text-color: var(--uw-primary-ink) !important;
+  --d2l-theme-shadow-attached-color: var(--uw-shadow) !important;
+  --d2l-theme-shadow-floating-color: var(--uw-shadow) !important;
+  --d2l-theme-shadow-attached: 0 2px 5px var(--uw-shadow) !important;
+  --d2l-theme-shadow-floating: 0 3px 14px var(--uw-shadow) !important;
+  background-color: var(--uw-page) !important;
+  color: var(--uw-text) !important;
+  accent-color: var(--uw-link);
+}
+
+/* Page layouts. Rich-text and file-viewer document frames have their own
+   policy in the controller, so these rules apply to the application shell. */
+html[data-uw-learn-theme] body {
+  background-color: var(--uw-page) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-page-main, .d2l-page-wrapper, .d2l-page-bg, .d2l-body-main-wrapper,
+  .d2l-page-content, .d2l-homepage, .d2l-column-flip-main,
+  .d2l-twopanelselector-main, .d2l-page-footer, .d2l-footer-default-content,
+  .d2l-partial-render-shim1
+) {
+  background-color: var(--uw-page) !important;
+  color: var(--uw-text) !important;
+}
+
+/* Navigation and Waterloo branding surfaces. Decorative strips, course
+   artwork, logos, avatars, and media are left to their authored graphics. */
+html[data-uw-learn-theme] :is(
+  .d2l-navigation-s, .d2l-navigation-s-header, .d2l-navigation-s-main-wrapper,
+  .d2l-navigation-s-main, .d2l-navigation-s-footer, .d2l-minibar,
+  .d2l-branding-navigation-background-color,
+  .d2l-labs-navigation-centerer, .d2l-navigation-s-mobile-menu-content,
+  .d2l-navigation-s-mobile-menu-title-bp,
+  d2l-labs-navigation-main-header, d2l-labs-navigation-main-footer
+) {
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-navigation-s-link, .d2l-navigation-s-title, .d2l-navigation-s-title-container,
+  .d2l-navigation-s-group, .d2l-navigation-s-item,
+  .d2l-navigation-s-personal-menu-text, .d2l-navigation-s-personal-menu-wrapper
+) {
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border-subtle) !important;
+}
+
+html[data-uw-learn-theme] .d2l-navigation-s-mobile-menu-mask {
+  background-color: var(--uw-overlay) !important;
+}
+
+/* Dashboard, course home, content and progress panels. */
+html[data-uw-learn-theme] :is(
+  .d2l-widget, .d2l-homepage-widget, .d2l-tile,
+  .d2l-widget-content, .d2l-widget-header, .d2l-card,
+  .d2l-panel, .d2l-collapsible-panel, .d2l-collapsible-panel-header,
+  .d2l-collapsepane-content, .d2l-collapsepane-header,
+  .d2l-page-collapsepane-handle, .d2l-page-header-dark,
+  .d2l-twopanelselector-side, .d2l-column-side-bg, .d2l-column-flip-side,
+  .d2l-tabs-scroll-next-container, .d2l-tabs-scroll-prev-container,
+  .d2l-organization-image, .d2l-course-banner, .d2l-list,
+  .d2l-le-disc-post, .d2l-le-disc-post-border,
+  .d2l-datalist-nesteditem-accordion,
+  .d2l-datalist-item-content-first
+) {
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border-subtle) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-page-header, .d2l-datalist-item, .d2l-list-item, .d2l-divider,
+  .d2l-separator, .d2l-hr, .d2l-datalist-item-content,
+  .d2l-le-disc-post-border, .d2l-grid-container, .d2l-tabs-container
+) {
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-le-DataListItem-Selected, .d2l-datalist-item-selected,
+  .d2l-twopanelselector-side-selected, .d2l-navigation-s-selected,
+  .d2l-rowshadeonhover-selected-static, .d2l-le-disc-post-selected
+) {
+  background-color: var(--uw-selected) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+/* Classic content module navigation uses baked light gradients and a white
+   SVG selection marker. Keep the original tree geometry and replace only
+   the colors that were found on the live content page. */
+html[data-uw-learn-theme] :is(.d2l-twopanelselector-side, .d2l-collapsepane-header, .d2l-column-side-bg, .d2l-column-flip-side) {
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-anchor {
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-Selected > .d2l-le-TreeAccordionItem-anchor::before {
+  background-color: var(--uw-selected) !important;
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-Selected > .d2l-le-TreeAccordionItem-anchor::after {
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-anchor:hover::before {
+  background-color: var(--uw-hover) !important;
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-Selected > .d2l-le-TreeAccordionItem-anchor {
+  background-color: var(--uw-selected) !important;
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .d2l-tree-browser-icon {
+  color: var(--uw-subtle) !important;
+}
+
+/* The completion glyph is a fixed monochrome Brightspace asset. */
+html[data-uw-learn-theme] img.d2l-image[src*="/tier2/check.svg"] {
+  filter: invert(1) !important;
+}
+
+html[data-uw-learn-theme] #CompletionTaskForm .d2l-container-icon,
+html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-topic-view .d2l-container-icon {
+  position: relative;
+}
+
+html[data-uw-learn-theme] #CompletionTaskForm .d2l-container-icon::before,
+html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-topic-view .d2l-container-icon::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 32px;
+  background-image: inherit;
+  background-position: inherit;
+  background-size: inherit;
+  background-repeat: inherit;
+  filter: invert(1) !important;
+  pointer-events: none;
+}
+
+/* A legacy course widget is an independent LEARN document with an inline
+   white frame/background. Match the adjacent widget panel. */
+html[data-uw-learn-theme] body.dbd_frame,
+html[data-uw-learn-theme] body.dbd_frame .dco_c {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-datalist-item-actionable:hover, .d2l-list-item:hover,
+  .d2l-datalist-nesteditem-accordion:hover
+) {
+  background-color: var(--uw-hover);
+}
+
+/* Legacy text and links. Explicit authored inline color and media are not
+   rewritten. The HTML block's normal inherited text remains readable. */
+html[data-uw-learn-theme] :is(
+  .d2l-heading, .d2l-heading-1, .d2l-heading-2, .d2l-heading-3, .d2l-heading-4,
+  .d2l-textblock, .d2l-body-standard, .d2l-body-small, .d2l-body-compact,
+  .d2l-label, .d2l-form-label, .d2l-input-label, .d2l-body-standard-strong,
+  .vui-heading-1, .vui-heading-2, .vui-heading-3, .vui-heading-4
+) {
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-textblock-secondary, .d2l-textblock-detail, .d2l-textblock-disabled,
+  .d2l-textblock-small, .d2l-body-small-secondary, .d2l-metadata
+) {
+  color: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  a.d2l-link, a.d2l-link-plain, a.d2l-link-secondary, a.d2l-linkheading-link,
+  a.d2l-linkaction, a.d2l-filelink-text, a.vui-link,
+  .d2l-linkheading a, .d2l-link-content
+) {
+  color: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  a.d2l-link, a.d2l-linkheading-link, a.d2l-filelink-text, a.vui-link
+):hover {
+  color: var(--uw-link-hover) !important;
+  text-decoration-color: var(--uw-link-hover);
+}
+
+html[data-uw-learn-theme] :is(.d2l-htmlblock, d2l-html-block) {
+  color: var(--uw-text);
+}
+html[data-uw-learn-theme] :is(.d2l-htmlblock, d2l-html-block) a:not([style]) {
+  color: var(--uw-link);
+}
+
+/* Tables and legacy grids. Scope to known D2L tables, so instructor tables
+   embedded in course material are not indiscriminately recolored. */
+html[data-uw-learn-theme] :is(.d2l-table-wrapper, .d2l-grid-container) {
+  background-color: transparent !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) {
+  background-color: var(--uw-page) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) :is(td, th),
+html[data-uw-learn-theme] :is(
+  .d2l-table-cell-first, .d2l-table-cell-last, .d2l-grid-cell, .d2l-grid-header-cell
+) {
+  color: var(--uw-text);
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) thead th,
+html[data-uw-learn-theme] :is(
+  tr.d_gh > :is(th, td), th.d2l-grid-header-cell, th.d_hch,
+  .d2l-grid-header, .d2l-table-header
+) {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] .d2l-scroll-wrapper-button {
+  background-color: var(--uw-raised) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) tbody tr {
+  background-color: var(--uw-page);
+  color: var(--uw-text);
+}
+
+/* Row headings are data cells, with the same surface as their adjacent cells. */
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) tbody th[scope="row"]:not(.d_hch) {
+  background-color: transparent !important;
+}
+
+html[data-uw-learn-theme] .d2l-grid-row-striped {
+  background-color: var(--uw-surface);
+}
+
+/* Legacy grid group headers may be ordinary table cells, while row headings
+   and date labels still use hard-coded Daylight gray. */
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) tr.d_ggl2 > td {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-dates-text, .d2l-dates-text label, .d2l-dates-text strong,
+  .d2l-filterinline-group a
+) {
+  color: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) .ds_b {
+  color: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-theme] tr.d_ggl2 :is(label, .ds_i) {
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-filterinline-group a:hover {
+  color: var(--uw-link-hover) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) tbody tr:hover,
+html[data-uw-learn-theme] .d2l-rowshadeonhover:hover {
+  background-color: var(--uw-hover) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-table, .d2l-grid) :is(
+  .d2l-rowshadeonhover-selected-static, .d2l-rowshadeonhover-selected
+) {
+  background-color: var(--uw-selected) !important;
+  color: var(--uw-text) !important;
+}
+
+/* Native browser controls and legacy text fields. */
+html[data-uw-learn-theme] :is(
+  input.d2l-input, input.d2l-edit, input.d2l-edit-legacy,
+  input.d2l-input-text, input.d2l-input-search, textarea.d2l-input,
+  textarea.d2l-longedit, textarea.d2l-longedit-legacy, textarea.d2l-input-textarea,
+  select.d2l-select, select.d2l-input-select, .d2l-multiselect-input
+) {
+  background-color: var(--uw-raised) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(input, textarea)::placeholder {
+  color: var(--uw-muted);
+}
+
+html[data-uw-learn-theme] :is(input.d2l-checkbox, input.d2l-radio) {
+  accent-color: var(--uw-link);
+  border-color: var(--uw-muted) !important;
+}
+
+html[data-uw-learn-theme] :is(input.d2l-checkbox, input.d2l-radio):not(:checked) {
+  background-color: var(--uw-raised) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  input.d2l-input, input.d2l-edit, input.d2l-checkbox, input.d2l-radio,
+  textarea.d2l-longedit, select.d2l-select
+):disabled {
+  color: var(--uw-muted) !important;
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border-subtle) !important;
+}
+
+/* Legacy buttons, filters, and navigation controls. Modern d2l-button
+   components receive the tokens above and need no shape/layout overrides. */
+html[data-uw-learn-theme] :is(
+  button.d2l-button, a.d2l-button, .d2l-button-secondary,
+  .d2l-iterator-button, .d2l-button-filter-item
+) {
+  background-color: var(--uw-raised) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  button.d2l-button, a.d2l-button, .d2l-button-secondary,
+  .d2l-iterator-button, .d2l-button-filter-item
+):hover {
+  background-color: var(--uw-hover) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-button-primary, button.d2l-button[primary], button.d2l-button[data-primary="true"],
+  button.d2l-button[data-button-type="primary"], .d2l-primary-button
+) {
+  background-color: var(--uw-link) !important;
+  border-color: var(--uw-link) !important;
+  color: var(--uw-primary-ink) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-button-primary, button.d2l-button[primary], button.d2l-button[data-primary="true"],
+  button.d2l-button[data-button-type="primary"], .d2l-primary-button
+):hover {
+  background-color: var(--uw-link-hover) !important;
+  color: var(--uw-primary-ink) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-button-filter-selected, .d2l-tab-selected, .d2l-button-toggle-selected
+) {
+  background-color: var(--uw-selected) !important;
+  border-color: var(--uw-link) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-button-filter-selected {
+  box-shadow: inset 0 -2px var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  button.d2l-button, a.d2l-button, input.d2l-edit, input.d2l-input,
+  textarea.d2l-longedit, select.d2l-select, a.d2l-link
+):focus-visible {
+  outline: 2px solid var(--uw-focus);
+  outline-offset: 2px;
+}
+
+html[data-uw-learn-theme] :is(button.d2l-button, .d2l-button-filter-item)[disabled] {
+  color: var(--uw-muted) !important;
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border-subtle) !important;
+}
+
+/* Menus, popovers, legacy modal frames, sticky form actions. */
+html[data-uw-learn-theme] :is(
+  .d2l-dialog, .d2l-dialog-outer, .d2l-dialog-content, .d2l-dialog-header,
+  .d2l-dialog-footer, .d2l-popup, .d2l-popup-container, .d2l-floating-container,
+  .d2l-dropdown-menu, .d2l-menu, .d2l-contextmenu, .d2l-menu-item
+) {
+  background-color: var(--uw-floating) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-menu-item:hover, .d2l-contextmenu-item:hover) {
+  background-color: var(--uw-hover) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-floating-buttons, .d2l-floating-buttons-container) {
+  background-color: color-mix(in srgb, var(--uw-surface) 96%, transparent) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-shim-opaque, .d2l-shim, .d2l-modal-mask) {
+  background-color: var(--uw-overlay) !important;
+}
+
+/* Calendars. Preserve the individual courses' event colors and give their
+   light event chips a dark foreground. */
+html[data-uw-learn-theme] :is(
+  .d2l-calendar, .d2l-le-calendar-day, .d2l-le-calendar-week, .d2l-le-calendar-month,
+  .d2l-le-calendar-day-wrapper, .d2l-le-calendar-week-wrapper,
+  .d2l-le-calendar-week-all-wrapper, .d2l-le-calendar-day-header,
+  .d2l-le-calendar-week-header, .d2l-le-calendar-day-events,
+  .d2l-le-calendar-week-events, .d2l-le-calendar-month-day
+) {
+  background-color: var(--uw-page) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-le-calendar-sep, .d2l-le-calendar-weekend, .d2l-le-calendar-month-other,
+  .d2l-le-calendar-out
+) {
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-muted) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-le-calendar-today, .d2l-le-calendar-month-selected
+) {
+  background-color: var(--uw-selected) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-focus) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-le-calendar-day, .d2l-le-calendar-week, .d2l-le-calendar-month
+) :is(th, td) {
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text);
+}
+
+html[data-uw-learn-theme] .d2l-le-calendar-event {
+  color: #15171a !important;
+}
+
+html[data-uw-learn-theme] :is(
+  button.d2l-calendar-date, button.d2l-calendar-date-initial
+) {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  button.d2l-calendar-date-today, button.d2l-calendar-date[aria-selected="true"]
+) {
+  background-color: var(--uw-selected) !important;
+  color: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] :is(
+  .d2l-le-calendar-event-overlay, .d2l-le-calendar-event-overlay-title,
+  .d2l-le-calendar-event-overlay-section, .d2l-le-calendar-dot-name
+) {
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-calendar-event-overlay-section {
+  color: var(--uw-subtle) !important;
+}
+
+/* Read-only completed-attempt feedback. Active assessment pages never get
+   the extension root attribute, so their original controls stay intact. */
+html[data-uw-learn-theme] .updated-submission-question-header {
+  background-color: var(--uw-raised) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .updated-submission-question-header :is(label, strong) {
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] img.di_i:is([src*="/tier2/check-box"], [src*="/tier2/radio-button"]) {
+  filter: invert(1) !important;
+}
+
+/* Rich editor shell and file inputs. Do not change submitted content styles. */
+html[data-uw-learn-theme] :is(
+  .d2l-htmleditor-container, .d2l-htmleditor-wc, .d2l-htmleditor-files,
+  .d2l-html-editor, .tox-tinymce, .tox-editor-container, .tox-editor-header,
+  .tox-toolbar, .tox-toolbar__primary, .tox-statusbar,
+  .d2l-fileinput, .d2l-filedrop, .d2l-fileinput-filelist
+) {
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] :is(.tox-tbtn, .tox-mbtn, .tox-statusbar__path-item) {
+  color: var(--uw-text) !important;
+}
+html[data-uw-learn-theme] :is(.tox-tbtn, .tox-mbtn) svg {
+  fill: currentColor !important;
+}
+html[data-uw-learn-theme] :is(.tox-tbtn:hover, .tox-mbtn:hover, .tox-tbtn--enabled) {
+  background-color: var(--uw-hover) !important;
+}
+html[data-uw-learn-theme] :is(.tox-menu, .tox-collection, .tox-dialog) {
+  background-color: var(--uw-floating) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+/* Older attachment dialogs, recipient controls and Awards use legacy VUI. */
+html[data-uw-learn-theme] :is(
+  .ddial_o2, .ddial_i, .ddial_t, .ddial_h, .ddial_c, .d2l-dialog-buttons
+) {
+  background-color: var(--uw-floating) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .ddial_o2 .d2l-dialog-close span:not(.d2l-offscreen) {
+  filter: invert(1);
+}
+
+html[data-uw-learn-theme] :is(
+  ul.d2l-multiselect, .d2l-multiselect-input, .awards-search-input input,
+  .awards-search-box input, input.vui-button, div.d2l-msg-container.d2l-datalist-empty,
+  .d2l-datalist-empty, .d2l-twopanelselector-main-padding > div:has(> .d2l-datalist-container),
+  .d2l-twopanelselector-side .d2l-datalist-nesteditem-nestedcontainer > div,
+  div.dco_c[style*="#EFEFEF" i]
+) {
+  background-color: var(--uw-surface) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .awards-checkbox-input {
+  background-color: var(--uw-raised) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .grid-empty-state-container {
+  background-color: transparent !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] d2l-empty-state-simple {
+  background-color: var(--uw-page) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+/* The first announcement has no visible top divider in the original widget. */
+html[data-uw-learn-theme] body.d2l-tiles-container .d2l-datalist-no-padding > .d2l-datalist-item:first-child,
+html[data-uw-learn-theme] body.d2l-tiles-container .d2l-datalist-no-padding > .d2l-datalist-item:first-child > .d2l-datalist-item-content {
+  border-top-color: transparent !important;
+}
+
+/* Fixed monochrome Brightspace icons, independent of course-authored images. */
+html[data-uw-learn-theme] img.d2l-image:is([src*="/tier1/history.svg"], [src*="/tier1/turnitin.svg"], [src*="/tier1/file-document.svg"]) {
+  filter: invert(1) !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-DataListItem-Selected > .d2l-datalist-item-content-first {
+  background-color: var(--uw-selected) !important;
+}
+
+html[data-uw-learn-theme] .d2l-grid-action-container-count {
+  color: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-theme] .dfl a {
+  color: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] .dfl a:hover {
+  color: var(--uw-link-hover) !important;
+}
+
+html[data-uw-learn-theme] d2l-breadcrumbs::after {
+  background-image: linear-gradient(to right, transparent, var(--uw-page)) !important;
+}
+
+/* Brightspace-generated progress charts retain their data and use the theme's
+   contrast colors for the tracks, marks and captions. */
+html[data-uw-learn-theme] :is(.d2l-chart, .d2l-progresschart) svg [fill="#ffffff" i] {
+  fill: var(--uw-raised) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-chart, .d2l-progresschart) svg :is([stroke="#cdd5dc" i], [stroke="#000" i]) {
+  stroke: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-chart, .d2l-progresschart) svg [fill="#006fbf" i] {
+  fill: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-chart, .d2l-progresschart) svg [stroke="#006fbf" i] {
+  stroke: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-chart, .d2l-progresschart) svg text {
+  fill: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-editor] body {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+}
+html[data-uw-learn-editor] body a:not([style]) {
+  color: var(--uw-link);
+}
+
+/* Document-reader outer shell only; the PDF/PowerPoint/HTML content itself
+   is excluded by frame policy. */
+html[data-uw-learn-theme] :is(
+  .d2l-documentToPdfViewer-tools, .d2l-documentViewer-tools-right,
+  .d2l-documentToPdfViewer-loading, .d2l-documentToPdfViewer-download,
+  .d2l-documentToPdfViewer-error, .d2l-fileviewer
+) {
+  background-color: var(--uw-surface) !important;
+  color: var(--uw-text) !important;
+  border-color: var(--uw-border) !important;
+}
+
+html[data-uw-learn-theme] .d2l-documentToPdfViewer-loading-overlay {
+  background-color: var(--uw-overlay) !important;
+}
+
+/* Download-only topics have a transparent viewer and a single bordered card.
+   Keep the card on the page surface so the secondary Download button stands out. */
+html[data-uw-learn-theme] .d2l-fileviewer:has(> div > img.d2l-image):has(> div button[id^="d2l_fileviewer_"]) {
+  background-color: transparent !important;
+}
+
+html[data-uw-learn-theme] .d2l-fileviewer > div:has(> img.d2l-image):has(button[id^="d2l_fileviewer_"]) {
+  background-color: var(--uw-page) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-page-collapsepane-handle {
+  border-color: var(--uw-border) !important;
+}
+
+/* This zero-width link is a CSS triangle. Its left/right border is the glyph. */
+html[data-uw-learn-theme] .d2l-page-collapsepane-handle-link {
+  border-left-color: var(--uw-subtle) !important;
+  border-right-color: var(--uw-subtle) !important;
+}
+
+html[data-uw-learn-theme] .d2l-page-collapsepane-handle:hover,
+html[data-uw-learn-theme] .d2l-page-collapsepane-handle:focus-within {
+  background-color: var(--uw-hover) !important;
+  border-color: var(--uw-focus) !important;
+}
+
+html[data-uw-learn-theme] :is(.d2l-page-collapsepane-content, .d2l-page-collapsepane-content-inner) {
+  background-color: var(--uw-floating) !important;
+  border-color: var(--uw-border) !important;
+  color: var(--uw-text) !important;
+}
+
+html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-datalist-item:hover {
+  background-color: var(--uw-hover) !important;
+}
+
+html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-datalist-item.vui-selected {
+  background-color: var(--uw-selected) !important;
+}
+
+/* The legacy download button's fixed monochrome SVG is rendered in a span. */
+html[data-uw-learn-theme] button[id^="d2l_content_"] > .d2l-icon-custom {
+  filter: invert(1) !important;
+}
+
+/* Status boxes, messages, and focus. Keep distinct semantic state colors. */
+html[data-uw-learn-theme] :is(
+  .d2l-alert-error, .d2l-message-error, .d2l-error, .d2l-validation-error
+) {
+  color: var(--uw-error) !important;
+}
+html[data-uw-learn-theme] :is(.d2l-alert-error, .d2l-message-error) {
+  background-color: var(--uw-error-bg) !important;
+  border-color: var(--uw-error) !important;
+}
+html[data-uw-learn-theme] :is(.d2l-alert-warning, .d2l-message-warning) {
+  color: var(--uw-warning) !important;
+  background-color: var(--uw-warning-bg) !important;
+  border-color: var(--uw-warning) !important;
+}
+html[data-uw-learn-theme] :is(.d2l-alert-success, .d2l-message-success) {
+  color: var(--uw-success) !important;
+  background-color: var(--uw-success-bg) !important;
+  border-color: var(--uw-success) !important;
+}
+html[data-uw-learn-theme] :is(.d2l-alert-info, .d2l-message-info) {
+  color: var(--uw-text) !important;
+  background-color: var(--uw-info-bg) !important;
+  border-color: var(--uw-link) !important;
+}
+
+html[data-uw-learn-theme] ::selection,
+html[data-uw-learn-editor] ::selection {
+  color: var(--uw-text);
+  background-color: var(--uw-selected);
+}

@@ -1,0 +1,45 @@
+# UW Eclipse
+
+A native-feeling dark mode extension for University of Waterloo's LEARN. Version 1 is a local preview with three dark appearance options.
+
+- **Native Dark** adapts Brightspace's built-in dark palette.
+- **GitHub Dark** uses cool charcoal surfaces and blue links.
+- **OLED Dark** uses a true-black page background.
+- **Site default** restores LEARN's original appearance.
+
+The preview applies on Waterloo LEARN pages automatically and stores only your chosen theme in browser-local storage. No account data, grades, messages or course content are collected or transmitted.
+
+## Test locally in Chrome or Edge
+
+1. Open `chrome://extensions` or `edge://extensions`.
+2. Turn on Developer mode.
+3. Select **Load unpacked** and choose the folder containing `manifest.json`.
+4. Refresh LEARN. Open the **UW Eclipse** toolbar popup and select a theme.
+
+Changes apply to open LEARN pages. When developing, reload the unpacked preview and refresh the LEARN tab after a code change.
+
+To return to normal appearance, choose **Site default** in the popup. You can also remove the preview through your browser's Extensions page and refresh LEARN.
+
+## Coverage
+
+The preview activates Brightspace's native dark mode and defines semantic palettes for modern custom elements. Compatibility styles cover the recorded legacy page families, including navigation, widgets, forms, calendars, tables, discussion threads, upload/feedback views, overlays, and rich-text editor surfaces. Interface frames on the LEARN host are eligible; authored documents and external tools retain their own appearance.
+
+Active quiz and survey-taking workflows and self-registration always use the site default. Quiz lists, completed quiz results, and survey lists remain eligible for dark mode. The theme resumes automatically when navigating back to eligible pages.
+
+## Development validation
+
+Run the route and frame policy tests from this folder:
+
+    node --test tests/theme.test.cjs
+
+Run the layout regression checks with installed Chrome and `playwright-core`:
+
+    node tests/layout.browser.cjs
+
+An absolute path to an existing `playwright-core` installation may be passed as the first argument. The browser uses synthetic local fixtures.
+
+The V1 engine has also been exercised in isolated Chrome against a controlled local test fixture using all three palettes, a native-style shadow component, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
+
+The local preview has been tested on authenticated LEARN in Chrome, with GitHub Dark as the primary palette and OLED Dark as a secondary smoke test. See the [validation report](VALIDATION.md) for verified workflows, fixes, and remaining coverage. The [interface audit](INTERFACE-AUDIT.md) records the original page and component mapping.
+
+Independent project, unaffiliated with the University of Waterloo or D2L.
