@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UW Eclipse</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="theme-core.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
@@ -16,14 +17,9 @@
     <fieldset>
       <legend>Appearance</legend>
       <label class="theme-option">
-        <input type="radio" name="mode" value="native">
-        <span class="swatch native" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Native Dark</strong><small>Brightspace's original dark palette</small></span>
-      </label>
-      <label class="theme-option">
         <input type="radio" name="mode" value="github">
         <span class="swatch github" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>GitHub Dark</strong><small>Cool charcoal and blue</small></span>
+        <span><strong>GitHub Dark</strong><small>Cool charcoal and blue · Default</small></span>
       </label>
       <label class="theme-option">
         <input type="radio" name="mode" value="oled">
@@ -39,8 +35,11 @@
     <p class="message" role="status" id="message">Loading preferences…</p>
   </main>
   <footer>
-    <a href="https://learn.uwaterloo.ca/d2l/home" target="_blank" rel="noopener">Open LEARN <span aria-hidden="true">↗</span></a>
-    <span class="version">Local preview · 1.0.0</span>
+    <nav aria-label="Quick links">
+      <a href="https://learn.uwaterloo.ca/d2l/home" target="_blank" rel="noopener noreferrer">Open LEARN <span aria-hidden="true">↗</span></a>
+      <a href="https://github.com/RipLiquid/UW-Eclipse/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
+    </nav>
+    <span class="version">Version 2.0.0</span>
   </footer>
 </body>
 </html>

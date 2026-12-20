@@ -11,7 +11,7 @@
   });
 
   const initialRevision = revision;
-  chrome.storage.local.get({ mode: "native" }, result => {
+  chrome.storage.local.get({ mode: UWLearnDarkCore.DEFAULT_THEME }, result => {
     if (chrome.runtime.lastError || revision !== initialRevision) return;
     controller.setTheme(result.mode);
   });

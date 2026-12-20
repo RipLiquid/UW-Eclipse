@@ -1,9 +1,8 @@
 # UW Eclipse
 
-A native-feeling dark mode extension for University of Waterloo's LEARN. Version 1 is a local preview with three dark appearance options.
+A native-feeling dark mode extension for University of Waterloo's LEARN, with two dark appearance options.
 
-- **Native Dark** adapts Brightspace's built-in dark palette.
-- **GitHub Dark** uses cool charcoal surfaces and blue links.
+- **GitHub Dark** is the default, using cool charcoal surfaces and blue links.
 - **OLED Dark** uses a true-black page background.
 - **Site default** restores LEARN's original appearance.
 
@@ -17,6 +16,8 @@ The preview applies on Waterloo LEARN pages automatically and stores only your c
 4. Refresh LEARN. Open the **UW Eclipse** toolbar popup and select a theme.
 
 Changes apply to open LEARN pages. When developing, reload the unpacked preview and refresh the LEARN tab after a code change.
+
+Select **Report an issue** in the popup to open the [GitHub Issues page](https://github.com/RipLiquid/UW-Eclipse/issues).
 
 To return to normal appearance, choose **Site default** in the popup. You can also remove the preview through your browser's Extensions page and refresh LEARN.
 
@@ -38,7 +39,7 @@ Run the layout regression checks with installed Chrome and `playwright-core`:
 
 An absolute path to an existing `playwright-core` installation may be passed as the first argument. The browser uses synthetic local fixtures.
 
-The V1 engine has also been exercised in isolated Chrome against a controlled local test fixture using all three palettes, a native-style shadow component, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
+The engine has also been exercised in isolated Chrome against a controlled local test fixture using both dark palettes, native-style shadow components, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
 
 The local preview has been tested on authenticated LEARN in Chrome, with GitHub Dark as the primary palette and OLED Dark as a secondary smoke test. See the [validation report](VALIDATION.md) for verified workflows, fixes, and remaining coverage. The [interface audit](INTERFACE-AUDIT.md) records the original page and component mapping.
 

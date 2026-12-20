@@ -67,6 +67,50 @@ async function snapshot(page) {
   });
 }
 
+async function testPopup(browser) {
+  const page = await browser.newPage();
+  const assets = new Set(["popup.html", "popup.css", "popup.js", "theme-core.js", "icons/48.png"]);
+  await page.route("https://uw-eclipse.test/**", route => {
+    const filename = new URL(route.request().url()).pathname.slice(1);
+    return assets.has(filename) ? route.fulfill({ path: path.join(root, filename) }) : route.abort();
+  });
+  await page.addInitScript(() => {
+    const listeners = [];
+    window.chrome.storage = {
+      local: {
+        async get(defaults) {
+          const mode = sessionStorage.getItem("mode");
+          return mode === null ? defaults : { mode };
+        },
+        async set({ mode }) {
+          sessionStorage.setItem("mode", mode);
+          for (const listener of listeners) listener({ mode: { newValue: mode } }, "local");
+        }
+      },
+      onChanged: { addListener: listener => listeners.push(listener) }
+    };
+    window.chrome.tabs = {
+      query: async () => [{ id: 1 }],
+      sendMessage: async () => ({ policy: "interface" })
+    };
+  });
+  await page.goto("https://uw-eclipse.test/popup.html");
+  await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
+  assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
+  const issue = page.getByRole("link", { name: "Report an issue" });
+  assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
+  assert.equal(await issue.getAttribute("target"), "_blank");
+  await page.evaluate(() => sessionStorage.setItem("mode", "native"));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
+  await page.getByRole("radio", { name: /OLED Dark/ }).check();
+  await page.waitForFunction(() => sessionStorage.getItem("mode") === "oled");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "oled");
+  console.log("Popup defaults, retired preference migration, persistence and Issues link passed");
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
@@ -105,6 +149,7 @@ async function snapshot(page) {
     await page.evaluate(() => controller.setTheme("site"));
     assert.deepEqual(await snapshot(page), original);
     console.log("Site default restoration passed");
+    await testPopup(browser);
   } finally {
     await browser.close();
   }

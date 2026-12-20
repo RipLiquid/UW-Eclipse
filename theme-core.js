@@ -5,12 +5,12 @@
   const NATIVE_ATTRIBUTE = "data-color-mode";
   const THEME_ATTRIBUTE = "data-uw-learn-theme";
   const EDITOR_ATTRIBUTE = "data-uw-learn-editor";
-  const THEMES = ["native", "github", "oled", "site"];
+  const DEFAULT_THEME = "github";
+  const THEMES = [DEFAULT_THEME, "oled", "site"];
 
   function normalizeTheme(value) {
-    // Migrate the first prototype's appearance preferences.
-    if (value === "dark" || value === "system") return "native";
-    return THEMES.includes(value) ? value : "native";
+    // Old Native Dark and prototype preferences resolve to the new default.
+    return THEMES.includes(value) ? value : DEFAULT_THEME;
   }
 
   function pagePolicy(address) {
@@ -350,7 +350,7 @@
     return { setTheme, update, dispose, getPolicy: () => lastPolicy };
   }
 
-  const api = { THEMES, normalizeTheme, pagePolicy, framePolicy, createController };
+  const api = { DEFAULT_THEME, THEMES, normalizeTheme, pagePolicy, framePolicy, createController };
   if (typeof module === "object" && module.exports) module.exports = api;
   else globalThis.UWLearnDarkCore = api;
 })();

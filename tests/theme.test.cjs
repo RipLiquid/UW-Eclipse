@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { normalizeTheme, pagePolicy, framePolicy } = require("../theme-core.js");
+const { DEFAULT_THEME, THEMES, normalizeTheme, pagePolicy, framePolicy } = require("../theme-core.js");
 const base = "https://learn.uwaterloo.ca";
 
 test("student tools, quiz lists, completed results and survey lists are eligible", () => {
@@ -47,13 +47,15 @@ test("other hosts, SSO, and course-authored files are outside the theme", () => 
   ]) assert.equal(pagePolicy(url), "outside", url);
 });
 
-test("normalizes existing settings to V1 palettes", () => {
-  for (const mode of ["native", "github", "oled", "site"]) {
+test("defaults to GitHub Dark and migrates retired theme preferences", () => {
+  assert.equal(DEFAULT_THEME, "github");
+  assert.deepEqual(THEMES, ["github", "oled", "site"]);
+  for (const mode of THEMES) {
     assert.equal(normalizeTheme(mode), mode);
   }
-  assert.equal(normalizeTheme("dark"), "native");
-  assert.equal(normalizeTheme("system"), "native");
-  assert.equal(normalizeTheme(undefined), "native");
+  for (const mode of ["native", "dark", "system", undefined, null, "unknown"]) {
+    assert.equal(normalizeTheme(mode), "github");
+  }
 });
 
 function top(path) {

@@ -2,12 +2,12 @@
 
 const options = [...document.querySelectorAll("input[name=mode]")];
 const message = document.getElementById("message");
+const { DEFAULT_THEME, normalizeTheme } = UWLearnDarkCore;
 let activeTab;
 let currentPolicy;
 
 function updateSelection(mode) {
-  const normalized = mode === "dark" || mode === "system" ? "native" : mode;
-  const selected = options.find(option => option.value === normalized) ?? options[0];
+  const selected = options.find(option => option.value === normalizeTheme(mode));
   selected.checked = true;
 }
 
@@ -36,7 +36,7 @@ async function checkPage() {
 async function initialize() {
   options.forEach(option => { option.disabled = true; });
   try {
-    const result = await chrome.storage.local.get({ mode: "native" });
+    const result = await chrome.storage.local.get({ mode: DEFAULT_THEME });
     updateSelection(result.mode);
     await checkPage();
     updateMessage();
@@ -54,7 +54,7 @@ for (const option of options) {
     } catch {
       message.textContent = "Couldn't save your appearance setting.";
       try {
-        const result = await chrome.storage.local.get({ mode: "native" });
+        const result = await chrome.storage.local.get({ mode: DEFAULT_THEME });
         updateSelection(result.mode);
       } catch {
         // The previous preference could not be recovered.

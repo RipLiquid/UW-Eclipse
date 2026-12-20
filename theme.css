@@ -1,39 +1,12 @@
-/* LEARN Dark V1. The root attribute is owned by the theme controller.
+/* UW Eclipse. The root attribute is owned by the theme controller.
    All compatibility rules are inert when the selected theme is Site Default
    or when an excluded assessment or registration view is open. */
 
 html[data-uw-learn-theme],
 html[data-uw-learn-editor] {
   color-scheme: dark;
-  --uw-page: #161718;
-  --uw-surface: #202122;
-  --uw-floating: #292b2d;
-  --uw-raised: #303335;
-  --uw-hover: #383c3f;
-  --uw-sunken: #101112;
-  --uw-border: #494c4e;
-  --uw-border-subtle: #303335;
-  --uw-text: #cdd5dc;
-  --uw-subtle: #a5adb4;
-  --uw-muted: #90989d;
-  --uw-link: #29a6ff;
-  --uw-link-hover: #75c8ff;
-  --uw-primary-ink: #101112;
-  --uw-focus: #70c5ff;
-  --uw-selected: #283d50;
-  --uw-success: #7dd89a;
-  --uw-success-bg: #183625;
-  --uw-warning: #ffc26b;
-  --uw-warning-bg: #412d15;
-  --uw-error: #ff9295;
-  --uw-error-bg: #442326;
-  --uw-info-bg: #1b3449;
   --uw-overlay: rgb(0 0 0 / 70%);
   --uw-shadow: rgb(0 0 0 / 65%);
-}
-
-html[data-uw-learn-theme="github"],
-html[data-uw-learn-editor="github"] {
   --uw-page: #0d1117;
   --uw-surface: #161b22;
   --uw-floating: #1c2128;

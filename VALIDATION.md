@@ -4,7 +4,7 @@
 
 GitHub Dark is the primary test palette. OLED Dark is the secondary palette. Native Dark remains in the V1 preview for comparison, and Site default remains available to restore the original interface.
 
-The next version will remove the Native Dark appearance option and make the modern charcoal-and-blue palette the default, including the extension popup. OLED Dark will remain available.
+Version 2 removes the Native Dark appearance option and makes GitHub Dark the default, including the extension popup. Existing Native Dark and prototype preferences resolve to GitHub Dark. OLED Dark and Site default preferences carry forward.
 
 ## Authenticated LEARN checks
 
