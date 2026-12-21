@@ -43,6 +43,7 @@ const fixture = `<!doctype html><html><head><style>
   <d2l-rubric-criteria-group></d2l-rubric-criteria-group>
   <d2l-rubric-overall-score></d2l-rubric-overall-score>
   <d2l-rubric-total-score></d2l-rubric-total-score>
+  <d2l-rubric-assessment></d2l-rubric-assessment>
   <script>customElements.define('d2l-empty-state-simple', class extends HTMLElement {
     constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
       '<style>:host{display:block;border:1px solid #cdd5dc}.state-container{background:white}</style><div class="state-container">No items</div>'; }
@@ -61,6 +62,11 @@ const fixture = `<!doctype html><html><head><style>
   customElements.define('d2l-rubric-total-score', class extends HTMLElement {
     constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
       '<style>.out-of-container{border:1px solid #cdd5dc}</style><div class="out-of-container">Total</div>'; }
+  });
+  customElements.define('d2l-rubric-assessment', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>.compact-divider{border-bottom:1px solid #cdd5dc}</style>' +
+      '<d2l-rubric-adapter><d2l-rubric-criteria-groups><div slot="overall-score"><div class="compact-divider"></div></div></d2l-rubric-criteria-groups></d2l-rubric-adapter>'; }
   });</script>
 </body></html>`;
 
@@ -71,6 +77,7 @@ async function snapshot(page) {
     const rubric = document.querySelector("d2l-rubric-criteria-group").shadowRoot;
     const overall = document.querySelector("d2l-rubric-overall-score").shadowRoot;
     const total = document.querySelector("d2l-rubric-total-score").shadowRoot;
+    const assessment = document.querySelector("d2l-rubric-assessment").shadowRoot;
     const rubricStyle = (shadow, selector) => getComputedStyle(shadow.querySelector(selector));
     return {
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
@@ -89,6 +96,7 @@ async function snapshot(page) {
       overallUnselected: rubricStyle(overall, ".overall-level:not([data-achieved])").backgroundColor,
       overallUnselectedBorder: rubricStyle(overall, ".overall-level:not([data-achieved])").borderTopColor,
       rubricTotalBorder: rubricStyle(total, ".out-of-container").borderTopColor,
+      rubricDivider: rubricStyle(assessment, ".compact-divider").borderBottomColor,
       dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture"].map(selector => {
         const { width, height } = document.querySelector(selector).getBoundingClientRect();
         return [width, height];
@@ -126,6 +134,7 @@ async function testPopup(browser) {
   });
   await page.goto("https://uw-eclipse.test/popup.html");
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
+  await page.waitForFunction(() => document.querySelector("header img")?.naturalWidth === 48);
   assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
@@ -181,6 +190,7 @@ async function testPopup(browser) {
       assert.equal(actual.overallUnselected, base);
       assert.equal(actual.overallUnselectedBorder, border);
       assert.equal(actual.rubricTotalBorder, border);
+      assert.equal(actual.rubricDivider, border);
       assert.deepEqual(actual.dimensions, original.dimensions);
       console.log(`${theme}: table, download card, sidebar, empty state, rubric states and original dimensions passed`);
     }

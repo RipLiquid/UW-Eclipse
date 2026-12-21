@@ -1,5 +1,7 @@
 # UW Eclipse
 
+<img src="icons/128.png" alt="UW Eclipse logo" width="96" height="96">
+
 A native-feeling dark mode extension for University of Waterloo's LEARN, with two dark appearance options.
 
 - **GitHub Dark** is the default, using cool charcoal surfaces and blue links.

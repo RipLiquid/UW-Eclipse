@@ -54,4 +54,10 @@ The browser layout regression fixture also passes in GitHub Dark and OLED Dark, 
 - Checked the Groups member dialog, available-groups empty state, Rubrics search filters and rubric preview.
 - Fixed an incorrect highlight that made every overall rubric level appear selected. Verified in graded assignment feedback that only the achieved level is highlighted and that the criterion checkmarks, score cells and total border are legible.
 - Automated regression checks pass for both palettes, including selected and unselected rubric levels, original dimensions, theme restoration, migrated preferences and the Issues link.
-- Remaining follow-up includes rechecking the ungraded rubric preview in Chrome after the fix, its thin overall-score divider and the CSV topic viewer.
+
+## V2.0.1 follow-up
+
+- Verified the blue branding at the toolbar, extension listing and popup sizes in Chrome. The final selected three-star lunar mark replaces the earlier Eclipse design. All four final PNG icon dimensions and transparency were checked, and the popup loads the new icon in the browser fixture.
+- Verified the CSV download-only topic in GitHub Dark, including its file metadata, both download controls and the expandable topic navigator. No file download was initiated.
+- Rechecked the ungraded rubric preview. All overall levels remain neutral, the rubric table retains its header hierarchy, and a wide, horizontally scrollable rubric responds to its navigation control.
+- Corrected the remaining overall-score divider in its slotted component and added browser regression coverage. GitHub and OLED fixtures pass, including site-default restoration. The final live divider recheck was interrupted.

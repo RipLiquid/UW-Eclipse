@@ -170,6 +170,7 @@
     }
     :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]),
     :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]) .out-of-container,
+    :host-context(html[data-uw-learn-theme]) d2l-rubric-adapter .compact-divider,
     :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .rubric-overall-score-header {
       border-color: var(--uw-border) !important;
     }
