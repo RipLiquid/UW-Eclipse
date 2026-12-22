@@ -94,6 +94,18 @@
   // Install narrowly scoped compatibility rules, enabled only by our root
   // theme attribute. Returning to Site default disables them automatically.
   const SHADOW_RULES = `
+    :host(:is(d2l-button, d2l-input-text, d2l-input-search, d2l-input-number,
+      d2l-input-textarea, d2l-input-date, d2l-input-time, d2l-select)):host-context(html[data-uw-learn-theme]) {
+      --d2l-theme-border-color-standard: var(--uw-control-border) !important;
+    }
+    :host-context(html[data-uw-learn-theme]) :where(
+      a[href], button, summary, input:not([type="hidden"]), textarea, select,
+      [role="button"], [role="link"], [role="checkbox"], [role="radio"],
+      [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])
+    ):focus-visible {
+      outline: 2px solid var(--uw-focus) !important;
+      outline-offset: 2px !important;
+    }
     :host(d2l-card):host-context(html[data-uw-learn-theme]) {
       background-color: var(--uw-surface) !important;
       border-color: var(--uw-border) !important;
@@ -153,6 +165,8 @@
     }
     :host(d2l-html-block):host-context(html[data-uw-learn-theme]) a:not([style]) {
       color: var(--uw-link) !important;
+      text-decoration: underline;
+      text-underline-offset: 0.12em;
     }
     :host(d2l-floating-buttons):host-context(html[data-uw-learn-theme]) .d2l-floating-buttons-container {
       background-color: color-mix(in srgb, var(--uw-surface) 96%, transparent) !important;

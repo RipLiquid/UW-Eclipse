@@ -5,12 +5,13 @@
   color: #e6edf3;
 }
 * { box-sizing: border-box; }
-body { margin: 0; width: 336px; padding: 18px; }
+/* Chrome sizes extension popups from intrinsic content dimensions. */
+body { margin: 0; width: 320px; padding: 16px; }
 [hidden] { display: none !important; }
 header { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; }
 h1 { font-size: 20px; margin: 0 0 3px; letter-spacing: -.35px; font-weight: 680; }
 p { margin: 0; color: #b1bac4; font-size: 12px; }
-fieldset { margin: 0; padding: 0; border: 0; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 legend { font-weight: 600; font-size: 13px; margin: 0 0 10px; }
 .theme-option {
   display: flex;
@@ -19,13 +20,14 @@ legend { font-weight: 600; font-size: 13px; margin: 0 0 10px; }
   padding: 9px 11px;
   margin: 0 0 8px;
   min-height: 58px;
-  border: 1px solid #30363d;
+  border: 1px solid #768390;
   border-radius: 10px;
   background: #161b22;
   cursor: pointer;
   transition: background-color .13s ease, border-color .13s ease;
 }
 .theme-option:hover { background: #21262d; }
+.theme-option:has(input:focus-visible) { outline: 2px solid #58a6ff; outline-offset: 2px; }
 .theme-option:has(input:checked) { border-color: #58a6ff; background: #1f3450; }
 input[type="radio"] { accent-color: #58a6ff; flex-shrink: 0; width: 16px; height: 16px; margin: 0; }
 strong, small { display: block; }
@@ -60,7 +62,7 @@ footer a {
   justify-content: space-between;
   gap: 6px;
   padding: 9px;
-  border: 1px solid #30363d;
+  border: 1px solid #768390;
   border-radius: 6px;
   background: #21262d;
   color: #58a6ff;
@@ -81,7 +83,7 @@ footer a:hover { background: #292e36; border-color: #58a6ff; color: #84c4ff; }
   justify-content: space-between;
   min-height: 38px;
   padding: 7px 11px;
-  border: 1px solid #484f58;
+  border: 1px solid #768390;
   border-radius: 10px;
   background: #161b22;
   cursor: pointer;
@@ -100,15 +102,11 @@ footer a:hover { background: #292e36; border-color: #58a6ff; color: #84c4ff; }
 .switching-control[open] summary { border-color: #58a6ff; }
 .switching-control[open] summary::after { transform: rotate(225deg); }
 .switching-options {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
+  margin-top: 6px;
   display: grid;
   gap: 4px;
   padding: 6px;
-  border: 1px solid #484f58;
+  border: 1px solid #768390;
   border-radius: 12px;
   background: #1c2128;
   box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
@@ -136,7 +134,7 @@ input[type="time"] {
   font: inherit;
   color: #e6edf3;
   background: #161b22;
-  border: 1px solid #484f58;
+  border: 1px solid #768390;
   border-radius: 7px;
   min-height: 36px;
   padding: 6px 9px;
@@ -146,7 +144,28 @@ input[type="time"] {
 .time-fields label { display: grid; gap: 5px; font-size: 11px; color: #b1bac4; }
 .time-fields input { width: 100%; min-width: 0; }
 .schedule-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-#save-schedule { border: 1px solid #484f58; border-radius: 7px; padding: 5px 8px; background: #21262d; color: #58a6ff; font: 600 11px system-ui, sans-serif; cursor: pointer; }
+#save-schedule { border: 1px solid #768390; border-radius: 7px; padding: 5px 8px; background: #21262d; color: #58a6ff; font: 600 11px system-ui, sans-serif; cursor: pointer; }
 #save-schedule:hover:not(:disabled) { border-color: #58a6ff; }
 #save-schedule:disabled { color: #b1bac4; cursor: default; }
 input[aria-invalid="true"] { border-color: #ff919a; }
+
+/* Retain all controls and labels when the popup is enlarged or constrained. */
+.theme-option > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.switching-options button { overflow-wrap: anywhere; }
+@media (prefers-contrast: more) {
+  .theme-option, .switching-control summary, .switching-options,
+  input[type="time"], footer a, #save-schedule { border-color: #b1bac4; }
+}
+@media (forced-colors: active) {
+  :root { color-scheme: light dark; }
+  .theme-option, .switching-control summary, .switching-options,
+  input[type="time"], footer a, #save-schedule { border-color: ButtonText; }
+  .theme-option:has(input:checked), .switching-options button[aria-pressed="true"] {
+    border-color: Highlight;
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .switching-options button { border-color: ButtonText; }
+  .swatch { display: none; }
+  :focus-visible, .theme-option:has(input:focus-visible) { outline-color: Highlight; }
+}

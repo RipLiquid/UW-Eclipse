@@ -42,6 +42,7 @@
   // worker or new permissions. Recheck on resume and at local minute boundaries.
   function createAppearanceScheduler(win, onTheme) {
     const media = win.matchMedia("(prefers-color-scheme: dark)");
+    const forcedColors = win.matchMedia("(forced-colors: active)");
     let preferences;
     let previousTheme;
     let timer = null;
@@ -53,13 +54,13 @@
       timer = null;
 
       const now = new win.Date();
-      const theme = resolveAppearance(preferences, media.matches, now);
+      const theme = forcedColors.matches ? "site" : resolveAppearance(preferences, media.matches, now);
       if (theme !== previousTheme) {
         previousTheme = theme;
         onTheme(theme);
       }
 
-      if (preferences.automation === "schedule") {
+      if (!forcedColors.matches && preferences.automation === "schedule") {
         const delay = 60000 - now.getSeconds() * 1000 - now.getMilliseconds();
         timer = win.setTimeout(refresh, delay);
       }
@@ -71,6 +72,7 @@
     }
 
     media.addEventListener("change", refresh);
+    forcedColors.addEventListener("change", refresh);
     win.addEventListener("focus", refresh);
     win.addEventListener("pageshow", refresh);
     win.document.addEventListener("visibilitychange", refresh);
@@ -79,6 +81,7 @@
       disposed = true;
       if (timer !== null) win.clearTimeout(timer);
       media.removeEventListener("change", refresh);
+      forcedColors.removeEventListener("change", refresh);
       win.removeEventListener("focus", refresh);
       win.removeEventListener("pageshow", refresh);
       win.document.removeEventListener("visibilitychange", refresh);

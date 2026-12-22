@@ -14,6 +14,7 @@ html[data-uw-learn-editor] {
   --uw-hover: #292e36;
   --uw-sunken: #010409;
   --uw-border: #30363d;
+  --uw-control-border: #768390;
   --uw-border-subtle: #21262d;
   --uw-text: #e6edf3;
   --uw-subtle: #b1bac4;
@@ -41,6 +42,7 @@ html[data-uw-learn-editor="oled"] {
   --uw-hover: #242424;
   --uw-sunken: #000000;
   --uw-border: #363636;
+  --uw-control-border: #777777;
   --uw-border-subtle: #262626;
   --uw-text: #e6e6e6;
   --uw-subtle: #bcbcbc;
@@ -245,6 +247,7 @@ html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-anchor:hover::before {
 }
 
 html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-Selected > .d2l-le-TreeAccordionItem-anchor {
+  box-shadow: inset 3px 0 0 var(--uw-link);
   background-color: var(--uw-selected) !important;
   background-image: none !important;
 }
@@ -330,6 +333,8 @@ html[data-uw-learn-theme] :is(.d2l-htmlblock, d2l-html-block) {
 }
 html[data-uw-learn-theme] :is(.d2l-htmlblock, d2l-html-block) a:not([style]) {
   color: var(--uw-link);
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
 }
 
 /* Tables and legacy grids. Scope to known D2L tables, so instructor tables
@@ -431,12 +436,13 @@ html[data-uw-learn-theme] :is(
   select.d2l-select, select.d2l-input-select, .d2l-multiselect-input
 ) {
   background-color: var(--uw-raised) !important;
-  border-color: var(--uw-border) !important;
+  border-color: var(--uw-control-border) !important;
   color: var(--uw-text) !important;
 }
 
 html[data-uw-learn-theme] :is(input, textarea)::placeholder {
   color: var(--uw-muted);
+  opacity: 1;
 }
 
 html[data-uw-learn-theme] :is(input.d2l-checkbox, input.d2l-radio) {
@@ -464,7 +470,7 @@ html[data-uw-learn-theme] :is(
   .d2l-iterator-button, .d2l-button-filter-item
 ) {
   background-color: var(--uw-raised) !important;
-  border-color: var(--uw-border) !important;
+  border-color: var(--uw-control-border) !important;
   color: var(--uw-text) !important;
 }
 
@@ -505,12 +511,14 @@ html[data-uw-learn-theme] .d2l-button-filter-selected {
   box-shadow: inset 0 -2px var(--uw-link) !important;
 }
 
-html[data-uw-learn-theme] :is(
-  button.d2l-button, a.d2l-button, input.d2l-edit, input.d2l-input,
-  textarea.d2l-longedit, select.d2l-select, a.d2l-link
+/* Keep keyboard focus visible on native controls and legacy ARIA widgets. */
+html[data-uw-learn-theme] :where(
+  a[href], button, summary, input:not([type="hidden"]), textarea, select,
+  [role="button"], [role="link"], [role="checkbox"], [role="radio"],
+  [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid var(--uw-focus);
-  outline-offset: 2px;
+  outline: 2px solid var(--uw-focus) !important;
+  outline-offset: 2px !important;
 }
 
 html[data-uw-learn-theme] :is(button.d2l-button, .d2l-button-filter-item)[disabled] {
@@ -542,6 +550,11 @@ html[data-uw-learn-theme] :is(.d2l-floating-buttons, .d2l-floating-buttons-conta
 
 html[data-uw-learn-theme] :is(.d2l-shim-opaque, .d2l-shim, .d2l-modal-mask) {
   background-color: var(--uw-overlay) !important;
+}
+
+/* The classic message bucket adds a light gradient behind its alert list. */
+html[data-uw-learn-theme] .d2l-navigation-s-notification .d2l-datalist-container {
+  background-image: none !important;
 }
 
 /* Calendars. Preserve the individual courses' event colors and give their
@@ -850,4 +863,20 @@ html[data-uw-learn-theme] ::selection,
 html[data-uw-learn-editor] ::selection {
   color: var(--uw-text);
   background-color: var(--uw-selected);
+}
+
+/* Stronger control boundaries, while decorative table rules stay subdued. */
+html[data-uw-learn-theme] :is(
+  d2l-button, d2l-input-text, d2l-input-search, d2l-input-number,
+  d2l-input-textarea, d2l-input-date, d2l-input-time, d2l-select
+) {
+  --d2l-theme-border-color-standard: var(--uw-control-border) !important;
+}
+
+@media (prefers-contrast: more) {
+  html[data-uw-learn-theme], html[data-uw-learn-editor] {
+    --uw-border: var(--uw-muted);
+    --uw-border-subtle: var(--uw-muted);
+    --uw-control-border: var(--uw-text);
+  }
 }
