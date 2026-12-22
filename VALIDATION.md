@@ -77,3 +77,13 @@ Compared with V2.0.1 in the same isolated Chrome fixture, three late course card
 ## V2.1.1 Content sidebar fix
 
 - Removed the visible vertical divider appearing below the classic Content sidebar by making the background separator transparent for both dark palettes. The original geometry and visible sidebar's own edge are preserved. The browser fixture checks this along with Site default restoration.
+
+## V2.2 stability and visual polish
+
+- Fixed the dashboard term-scroll arrow backgrounds and their cached native shadow colors. Live Chrome confirmed the dashboard restored its original light appearance in place and switched between GitHub Dark and OLED Dark. Both arrow directions, cached colors, and site-default restoration are covered by the browser fixture.
+- Corrected bright Content module separators and dark file-type glyphs on the classic module page. The previously corrected empty sidebar extension remains transparent. Verified the changed module page in Chrome and both palettes in the fixture.
+- The Calendar sidebar and its background extension now share the dark inset shadow. Its Tasks separator uses the palette border. Verified all five Calendar views in GitHub Dark, including the List view after correcting the lower background extension.
+- Improved muted GitHub Dark text on selected surfaces from 4.33:1 to above 4.5:1. All 23 tested semantic text/background color pairs meet 4.5:1 in each palette. This is a palette-level contrast check; instructor-authored content and formal accessibility conformance require additional testing.
+- Assessment exclusions now recognize case-insensitive form action markers and embedded assessment ancestors in nested frames. Active quiz and survey attempts remain site default. Self-registration was confirmed light in Chrome, with GitHub Dark restored on the dashboard.
+- Live Chrome smoke checks also covered course home, grades, Dropbox, quiz and survey lists, discussion empty state, Groups and its member dialog, dashboard loading and course cards, and the mobile navigation drawer at 300% zoom. The original 110% zoom was restored. Prior-version validation above covers additional tools; those were not all repeated during this pass.
+- All seven Node tests and the isolated Chrome regression suite pass. Late course cards retained first-frame styling (1, 0, 0 ms in the recorded fixture). The final release candidate is loaded in Chrome.

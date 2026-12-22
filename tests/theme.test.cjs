@@ -87,3 +87,10 @@ test("excluded ancestor overrides even normally eligible nested frames", () => {
   assert.equal(framePolicy(nested), "excluded");
   assert.equal(framePolicy(frame(nested, "about:blank", ["tox-edit-area__iframe"])), "excluded");
 });
+
+test("embedded assessment ancestors exclude nested interface and editor frames", () => {
+  const shell = top("/d2l/home");
+  shell.document = { querySelector: () => ({}) };
+  assert.equal(framePolicy(frame(shell, base + "/d2l/le/content/123/Home", [])), "excluded");
+  assert.equal(framePolicy(frame(shell, "about:blank", ["tox-edit-area__iframe"])), "excluded");
+});

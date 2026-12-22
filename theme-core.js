@@ -58,7 +58,8 @@
     let current = win;
     try {
       while (true) {
-        if (pagePolicy(current.location.href) === "excluded") return "excluded";
+        if (pagePolicy(current.location.href) === "excluded" ||
+            (current !== win && current.document?.querySelector(ASSESSMENT_SELECTOR))) return "excluded";
         if (current === current.parent) break;
         current = current.parent;
       }
@@ -83,9 +84,9 @@
 
   // Defensive fallback for assessments opened in an embedded or SPA view.
   const ASSESSMENT_SELECTOR =
-    "form[action*='quiz_attempt'], form[action*='quiz_start_frame'], " +
-    "form[action*='survey_attempt'], form[action*='survey_take'], " +
-    "form[action*='survey_start'], #QuizAttemptForm, #SurveyAttemptForm, " +
+    "form[action*='quiz_attempt' i], form[action*='quiz_start_frame' i], " +
+    "form[action*='survey_attempt' i], form[action*='survey_take' i], " +
+    "form[action*='survey_start' i], #QuizAttemptForm, #SurveyAttemptForm, " +
     "d2l-quiz-attempt, d2l-survey-attempt";
 
   // Some older Brightspace components use primitive colors within nested
@@ -115,11 +116,23 @@
       .d2l-organization-name, .d2l-enrollment-card-content-flex a
     ) { color: var(--uw-text) !important; }
     :host-context(html[data-uw-learn-theme]) :is(
-      .d2l-organization-image, .d2l-tabs-scroll-next-container,
-      .d2l-tabs-scroll-prev-container, .d2l-enrollment-card-status-indicator
+      .d2l-organization-image, .d2l-enrollment-card-status-indicator
     ) {
       background-color: var(--uw-surface) !important;
       border-color: var(--uw-border) !important;
+    }
+    :host(d2l-tabs):host-context(html[data-uw-learn-theme]) {
+      --d2l-tabs-background-color: var(--uw-page) !important;
+    }
+    :host(d2l-tabs):host-context(.d2l-widget):host-context(html[data-uw-learn-theme]) {
+      --d2l-tabs-background-color: var(--uw-surface) !important;
+    }
+    :host-context(html[data-uw-learn-theme]) :is(
+      .d2l-tabs-scroll-next-container, .d2l-tabs-scroll-previous-container,
+      .d2l-tabs-scroll-prev-container
+    ) {
+      background-color: var(--d2l-tabs-background-color, var(--uw-surface)) !important;
+      box-shadow: 0 0 12px 18px var(--d2l-tabs-background-color, var(--uw-surface)) !important;
     }
     :host-context(html[data-uw-learn-theme]) :is(
       .d2l-dialog-outer, .d2l-dialog-content, .d2l-dialog-header,
@@ -359,11 +372,33 @@
       if (win.performance.now() - lastReconcile >= 10000) reconcile();
     }
 
+    // Brightspace caches the surrounding background on each tabs host at
+    // connection time. Recompute a cached color when the site theme returns.
+    function restoreTabBackgrounds() {
+      for (const tree of observers.keys()) {
+        const host = tree.host;
+        if (host?.localName !== "d2l-tabs" || !host.isConnected) continue;
+        const property = "--d2l-tabs-background-color";
+        if (!host.style.getPropertyValue(property)) continue;
+        let ancestor = host;
+        while (ancestor) {
+          const color = win.getComputedStyle(ancestor).backgroundColor;
+          if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") {
+            if (color === "rgb(255, 255, 255)") host.style.removeProperty(property);
+            else host.style.setProperty(property, color);
+            break;
+          }
+          ancestor = ancestor.assignedSlot || ancestor.parentElement || ancestor.getRootNode().host;
+        }
+      }
+    }
+
     function dispose() {
       disposed = true;
       if (frame !== null) win.cancelAnimationFrame(frame);
       document.removeEventListener("uw-eclipse:definition-ready", onDefinitionReady);
       document.removeEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+      restoreTabBackgrounds();
       for (const [tree, observer] of observers) removeRoot(tree, observer);
       pendingHosts.clear();
       watchedDefinitions.clear();
@@ -517,8 +552,8 @@
       win.removeEventListener("popstate", update);
       win.removeEventListener("hashchange", update);
       win.navigation?.removeEventListener("currententrychange", update);
-      shadowCompatibility?.dispose();
       restore();
+      shadowCompatibility?.dispose();
     }
 
     return { setTheme, update, dispose, getPolicy: () => lastPolicy };

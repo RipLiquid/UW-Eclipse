@@ -12,6 +12,9 @@ const definitions = fs.readFileSync(path.join(root, "component-definitions.js"),
 const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
   .d2l-grid-container { padding: 16px 0; }
+  .d2l-le-TreeAccordionItem { border-top: 1px solid #e3e9f1; }
+  .d2l-column-flip-side, .d2l-column-side-bg { box-shadow: 5px 0 4px -3px #bbb inset; }
+  .d2l-sep > hr { border: 0; border-top: 1px solid #e3e9f1; }
   .d2l-table { border-collapse: collapse; background: #fff; }
   .d2l-table td, .d2l-table th { border: 1px solid #cdd5dc; padding: 10px; }
   .d_gh > th, .d_ggl2 > td { background: #f6f7f8; }
@@ -39,6 +42,9 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-page-collapsepane-content"><div class="d2l-page-collapsepane-content-inner">
     <ul><li class="d2l-datalist-item vui-selected">Selected</li></ul>
   </div></div>
+  <ul><li class="d2l-le-TreeAccordionItem">Module</li></ul>
+  <div class="d2l-column-flip"><div class="d2l-column-side-bg"></div><div class="d2l-column-flip-side"><div class="d2l-sep"><hr></div></div></div>
+  <div class="d2l-topic-view"><div class="d2l-container-icon">PDF document</div></div>
   <div class="d2l-twopanelselector-side-bg d2l-twopanelselector-side-sep d2l-responsive-collapse-layout"></div>
   <div class="d2l-widget"><ul class="d2l-datalist-no-padding">
     <li class="d2l-datalist-item">First announcement</li><li class="d2l-datalist-item">Second announcement</li>
@@ -91,6 +97,11 @@ async function snapshot(page) {
       selected: bg(".vui-selected"), empty: getComputedStyle(host.shadowRoot.querySelector(".state-container")).backgroundColor,
       emptyBorder: getComputedStyle(host).borderTopColor,
       firstDivider: getComputedStyle(document.querySelector(".d2l-widget li:first-child")).borderTopColor,
+      calendarBackgroundShadow: getComputedStyle(document.querySelector(".d2l-column-side-bg")).boxShadow,
+      calendarShadow: getComputedStyle(document.querySelector(".d2l-column-flip-side")).boxShadow,
+      calendarDivider: getComputedStyle(document.querySelector(".d2l-sep > hr")).borderTopColor,
+      moduleDivider: getComputedStyle(document.querySelector(".d2l-le-TreeAccordionItem")).borderTopColor,
+      topicIcon: getComputedStyle(document.querySelector(".d2l-topic-view .d2l-container-icon"), "::before").filter,
       sidebarDivider: getComputedStyle(document.querySelector(".d2l-twopanelselector-side-bg")).borderRightColor,
       rubricHeader: rubricStyle(rubric, "th").backgroundColor,
       rubricCriterion: rubricStyle(rubric, ".criteria").backgroundColor,
@@ -107,6 +118,30 @@ async function snapshot(page) {
       })
     };
   });
+}
+
+async function checkPaletteContrast(page) {
+  const ratios = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    const luminance = name => {
+      const color = style.getPropertyValue(`--uw-${name}`).trim().slice(1);
+      const channels = color.match(/.{2}/g).map(part => parseInt(part, 16) / 255);
+      const [r, g, b] = channels.map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [
+      ...["page", "surface", "raised", "selected", "floating"].flatMap(background =>
+        ["text", "subtle", "muted", "link"].map(foreground => [foreground, background])),
+      ["primary-ink", "link"], ["success", "success-bg"],
+      ["warning", "warning-bg"], ["error", "error-bg"]
+    ].map(([foreground, background]) => {
+      const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+      return { foreground, background, ratio: (light + 0.05) / (dark + 0.05) };
+    });
+  });
+  for (const { foreground, background, ratio } of ratios) {
+    assert.ok(ratio >= 4.5, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`);
+  }
 }
 
 async function testPopup(browser) {
@@ -157,7 +192,7 @@ async function testPopup(browser) {
 async function testDynamicRendering(browser) {
   const page = await browser.newPage();
   await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({
-    contentType: "text/html", body: `<!doctype html><html><head><style>${css}</style></head><body></body></html>`
+    contentType: "text/html", body: `<!doctype html><html><head><style>body{background:white}.d2l-widget{background:#fff}${css}</style></head><body></body></html>`
   }));
   await page.addInitScript({ content: definitions });
   await page.goto("https://learn.uwaterloo.ca/d2l/home");
@@ -253,13 +288,39 @@ async function testDynamicRendering(browser) {
   console.log(`Late course cards styled by first frame in ${result.times.map(sample => sample.milliseconds).join(", ")} ms`);
   console.log("Nested, upgraded, deferred and reattached roots plus dark spinner passed");
 
+  const tabColors = await page.evaluate(async () => {
+    const container = document.createElement("div");
+    container.className = "d2l-widget";
+    const tabs = document.createElement("d2l-tabs");
+    tabs.style.setProperty("--d2l-tabs-background-color", "rgb(22, 27, 34)");
+    tabs.attachShadow({mode: "open"}).innerHTML = `<style>
+      :host {--d2l-tabs-background-color: white}
+      div {background: var(--d2l-tabs-background-color); box-shadow: 0 0 12px 18px var(--d2l-tabs-background-color)}
+    </style><div class="d2l-tabs-scroll-next-container"></div><div class="d2l-tabs-scroll-previous-container"></div>`;
+    container.append(tabs);
+    document.body.append(container);
+    window.tabScrollColors = () => Array.from(tabs.shadowRoot.querySelectorAll("div"), el => {
+      const style = getComputedStyle(el);
+      return [style.backgroundColor, style.boxShadow];
+    });
+    await nextFrame();
+    return tabScrollColors();
+  });
+  for (const [background, shadow] of tabColors) {
+    assert.equal(background, "rgb(22, 27, 34)");
+    assert.ok(shadow.includes(background));
+  }
   await extensionEvaluate("controller.setTheme('oled')");
   assert.equal(await page.evaluate(() => cardColor(document.querySelector("d2l-card"))), "rgb(16, 16, 16)");
+  for (const [background, shadow] of await page.evaluate(() => tabScrollColors())) {
+    assert.equal(background, "rgb(16, 16, 16)");
+    assert.ok(shadow.includes(background));
+  }
   const assessment = await page.evaluate(async () => {
     const card = document.querySelector("d2l-card");
     const form = document.createElement("form");
     document.body.append(form);
-    form.id = "QuizAttemptForm";
+    form.action = "/d2l/lms/QUIZZING/user/QUIZ_ATTEMPT.d2l";
     await nextFrame();
     const excluded = !document.documentElement.hasAttribute("data-uw-learn-theme") && cardColor(card) === "rgb(255, 255, 255)";
     form.remove();
@@ -276,6 +337,11 @@ async function testDynamicRendering(browser) {
   assert.deepEqual(assessment, { excluded: true, resumed: true, routeExcluded: true, routeResumed: true });
 
   await extensionEvaluate("controller.setTheme('site')");
+  for (const [background, shadow] of await page.evaluate(() => tabScrollColors())) {
+    assert.equal(background, "rgb(255, 255, 255)");
+    assert.ok(shadow.includes(background));
+  }
+  console.log("Both term-scroll arrows and their shadows restore across palettes");
   assert.equal(await page.evaluate(() => cardColor(document.querySelector("d2l-card"))), "rgb(255, 255, 255)");
   assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-color-mode")), false);
   await page.evaluate(async () => {
@@ -306,6 +372,7 @@ async function testDynamicRendering(browser) {
     for (const [theme, [base, surface, raised, border, selected, floating]] of Object.entries(palettes)) {
       await page.evaluate(value => controller.setTheme(value), theme);
       await page.waitForFunction(color => getComputedStyle(document.querySelector("d2l-empty-state-simple").shadowRoot.querySelector(".state-container")).backgroundColor === color, base);
+      await checkPaletteContrast(page);
       const actual = await snapshot(page);
       assert.equal(actual.page, base);
       assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");
@@ -323,6 +390,11 @@ async function testDynamicRendering(browser) {
       assert.equal(actual.empty, base);
       assert.equal(actual.emptyBorder, border);
       assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
+      assert.ok(actual.calendarShadow.includes("rgba(0, 0, 0, 0.65)"));
+      assert.equal(actual.calendarBackgroundShadow, actual.calendarShadow);
+      assert.equal(actual.calendarDivider, border);
+      assert.equal(actual.moduleDivider, border);
+      assert.equal(actual.topicIcon, "invert(1)");
       assert.equal(actual.sidebarDivider, "rgba(0, 0, 0, 0)");
       assert.equal(actual.rubricHeader, surface);
       assert.equal(actual.rubricCriterion, surface);
