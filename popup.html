@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>UW Eclipse</title>
   <link rel="stylesheet" href="popup.css">
-  <script src="theme-core.js" defer></script>
+  <script src="appearance.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
@@ -14,8 +14,26 @@
     <div><h1>UW Eclipse</h1><p>Waterloo LEARN</p></div>
   </header>
   <main>
+    <span class="control-label" id="switching-label">Switching</span>
+    <details class="switching-control" id="switching">
+      <summary id="automation" aria-labelledby="switching-label automation-value">
+        <span id="automation-value">Manual</span>
+      </summary>
+      <div class="switching-options" role="group" aria-label="Switching options">
+        <button type="button" data-automation="manual" aria-pressed="true">Manual</button>
+        <button type="button" data-automation="system" aria-pressed="false">Follow system appearance</button>
+        <button type="button" data-automation="schedule" aria-pressed="false">Scheduled dark mode</button>
+      </div>
+    </details>
+    <div id="schedule" class="schedule" hidden>
+      <div class="time-fields">
+        <label>Dark starts <input type="time" id="start" value="20:00" required></label>
+        <label>Dark ends <input type="time" id="end" value="07:00" required></label>
+      </div>
+      <div class="schedule-footer"><p>Uses your local time.</p><button type="button" id="save-schedule" disabled>Save times</button></div>
+    </div>
     <fieldset>
-      <legend>Appearance</legend>
+      <legend id="appearance-legend">Appearance</legend>
       <label class="theme-option">
         <input type="radio" name="mode" value="github">
         <span class="swatch github" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -26,7 +44,7 @@
         <span class="swatch oled" aria-hidden="true"><i></i><i></i><i></i></span>
         <span><strong>OLED Dark</strong><small>True black page background</small></span>
       </label>
-      <label class="theme-option">
+      <label class="theme-option" id="site-option">
         <input type="radio" name="mode" value="site">
         <span class="swatch site" aria-hidden="true"><i></i><i></i><i></i></span>
         <span><strong>Site default</strong><small>Restore LEARN's appearance</small></span>
@@ -39,7 +57,7 @@
       <a href="https://learn.uwaterloo.ca/d2l/home" target="_blank" rel="noopener noreferrer">Open LEARN <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/RipLiquid/UW-Eclipse/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
     </nav>
-    <span class="version">Version 2.2.0</span>
+    <span class="version">Version 2.3.0</span>
   </footer>
 </body>
 </html>

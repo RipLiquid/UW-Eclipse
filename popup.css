@@ -5,8 +5,9 @@
   color: #e6edf3;
 }
 * { box-sizing: border-box; }
-body { margin: 0; width: 336px; padding: 20px; }
-header { display: flex; align-items: center; gap: 12px; padding-bottom: 21px; }
+body { margin: 0; width: 336px; padding: 18px; }
+[hidden] { display: none !important; }
+header { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; }
 h1 { font-size: 20px; margin: 0 0 3px; letter-spacing: -.35px; font-weight: 680; }
 p { margin: 0; color: #b1bac4; font-size: 12px; }
 fieldset { margin: 0; padding: 0; border: 0; }
@@ -15,9 +16,9 @@ legend { font-weight: 600; font-size: 13px; margin: 0 0 10px; }
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 12px 11px;
+  padding: 9px 11px;
   margin: 0 0 8px;
-  min-height: 65px;
+  min-height: 58px;
   border: 1px solid #30363d;
   border-radius: 10px;
   background: #161b22;
@@ -26,7 +27,7 @@ legend { font-weight: 600; font-size: 13px; margin: 0 0 10px; }
 }
 .theme-option:hover { background: #21262d; }
 .theme-option:has(input:checked) { border-color: #58a6ff; background: #1f3450; }
-input { accent-color: #58a6ff; flex-shrink: 0; width: 16px; height: 16px; margin: 0; }
+input[type="radio"] { accent-color: #58a6ff; flex-shrink: 0; width: 16px; height: 16px; margin: 0; }
 strong, small { display: block; }
 strong { font-size: 13px; font-weight: 650; }
 small { color: #b1bac4; font-size: 11px; margin-top: 3px; line-height: 1.35; }
@@ -71,3 +72,81 @@ footer a:hover { background: #292e36; border-color: #58a6ff; color: #84c4ff; }
 .version { color: #9198a1; font-size: 11px; }
 :focus-visible { outline: 2px solid #58a6ff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .theme-option { transition: none; } }
+
+.control-label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 7px; }
+.switching-control { position: relative; margin-bottom: 14px; }
+.switching-control summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 7px 11px;
+  border: 1px solid #484f58;
+  border-radius: 10px;
+  background: #161b22;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+}
+.switching-control summary::-webkit-details-marker { display: none; }
+.switching-control summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #b1bac4;
+  border-bottom: 2px solid #b1bac4;
+  transform: rotate(45deg) translateY(-2px);
+}
+.switching-control[open] summary { border-color: #58a6ff; }
+.switching-control[open] summary::after { transform: rotate(225deg); }
+.switching-options {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid #484f58;
+  border-radius: 12px;
+  background: #1c2128;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+}
+.switching-options button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 37px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #e6edf3;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.switching-options button:hover { background: #292e36; }
+.switching-options button[aria-pressed="true"] { border-color: #58a6ff; background: #1f3450; }
+.switching-options button[aria-pressed="true"]::after { content: "✓"; color: #58a6ff; }
+.switching-control summary[aria-disabled="true"], button:disabled { cursor: default; opacity: .65; }
+input[type="time"] {
+  font: inherit;
+  color: #e6edf3;
+  background: #161b22;
+  border: 1px solid #484f58;
+  border-radius: 7px;
+  min-height: 36px;
+  padding: 6px 9px;
+}
+.schedule { margin: -5px 0 15px; padding: 10px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; }
+.time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.time-fields label { display: grid; gap: 5px; font-size: 11px; color: #b1bac4; }
+.time-fields input { width: 100%; min-width: 0; }
+.schedule-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
+#save-schedule { border: 1px solid #484f58; border-radius: 7px; padding: 5px 8px; background: #21262d; color: #58a6ff; font: 600 11px system-ui, sans-serif; cursor: pointer; }
+#save-schedule:hover:not(:disabled) { border-color: #58a6ff; }
+#save-schedule:disabled { color: #b1bac4; cursor: default; }
+input[aria-invalid="true"] { border-color: #ff919a; }

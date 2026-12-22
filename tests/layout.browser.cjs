@@ -8,6 +8,8 @@ const { chromium } = require(process.argv[2] || "playwright-core");
 const root = path.resolve(__dirname, "..");
 const css = fs.readFileSync(path.join(root, "theme.css"), "utf8");
 const core = fs.readFileSync(path.join(root, "theme-core.js"), "utf8");
+const appearance = fs.readFileSync(path.join(root, "appearance.js"), "utf8");
+const content = fs.readFileSync(path.join(root, "theme.js"), "utf8");
 const definitions = fs.readFileSync(path.join(root, "component-definitions.js"), "utf8");
 const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
@@ -146,7 +148,7 @@ async function checkPaletteContrast(page) {
 
 async function testPopup(browser) {
   const page = await browser.newPage();
-  const assets = new Set(["popup.html", "popup.css", "popup.js", "theme-core.js", "icons/48.png"]);
+  const assets = new Set(["popup.html", "popup.css", "popup.js", "appearance.js", "icons/48.png"]);
   await page.route("https://uw-eclipse.test/**", route => {
     const filename = new URL(route.request().url()).pathname.slice(1);
     return assets.has(filename) ? route.fulfill({ path: path.join(root, filename) }) : route.abort();
@@ -157,11 +159,12 @@ async function testPopup(browser) {
       local: {
         async get(defaults) {
           const mode = sessionStorage.getItem("mode");
-          return mode === null ? defaults : { mode };
+          const appearance = JSON.parse(sessionStorage.getItem("appearance") || "null");
+          return { ...defaults, ...(mode === null ? {} : { mode }), appearance };
         },
-        async set({ mode }) {
-          sessionStorage.setItem("mode", mode);
-          for (const listener of listeners) listener({ mode: { newValue: mode } }, "local");
+        async set({ appearance }) {
+          sessionStorage.setItem("appearance", JSON.stringify(appearance));
+          for (const listener of listeners) listener({ appearance: { newValue: appearance } }, "local");
         }
       },
       onChanged: { addListener: listener => listeners.push(listener) }
@@ -182,11 +185,124 @@ async function testPopup(browser) {
   await page.reload();
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.getByRole("radio", { name: /OLED Dark/ }).check();
-  await page.waitForFunction(() => sessionStorage.getItem("mode") === "oled");
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "oled");
   await page.reload();
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "oled");
-  console.log("Popup defaults, retired preference migration, persistence and Issues link passed");
+  await page.locator("#automation").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await page.locator("#switching").getAttribute("open"), "");
+  assert.equal(await page.locator(".switching-options").evaluate(el => getComputedStyle(el).borderRadius), "12px");
+  assert.equal(await page.locator("[data-automation=manual]").evaluate(el => getComputedStyle(el).borderRadius), "8px");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.locator("#switching").getAttribute("open"), null);
+  await page.locator("#automation").click();
+  await page.getByRole("button", { name: "Follow system appearance" }).click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.automation === "system");
+  assert.equal(await page.locator("#site-option").isVisible(), false);
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => document.getElementById("message").textContent.includes("Site default"));
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => document.getElementById("message").textContent.includes("OLED Dark"));
+  await page.locator("#automation").click();
+  await page.getByRole("button", { name: "Scheduled dark mode" }).click();
+  await page.waitForFunction(() => document.getElementById("schedule").hidden === false);
+  await page.locator("#start").fill("07:00");
+  await page.locator("#start").blur();
+  await page.waitForFunction(() => document.getElementById("message").textContent.includes("different valid times"));
+  assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem("appearance")).start), "20:00");
+  await page.locator("#end").fill("22:00");
+  await page.locator("#end").blur();
+  await page.getByRole("button", { name: "Save times" }).click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.end === "22:00");
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("[data-automation=schedule]").getAttribute("aria-pressed") === "true");
+  assert.equal(await page.locator("#start").inputValue(), "07:00");
+  assert.equal(await page.locator("#end").inputValue(), "22:00");
+  await page.locator("#automation").click();
+  await page.getByRole("button", { name: "Manual", exact: true }).click();
+  await page.getByRole("radio", { name: /Site default/ }).check();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "site");
+  console.log("Popup preferences, system changes, invalid schedules, persisted times, manual return and Issues link passed");
   await page.close();
+}
+
+async function testAutomaticAppearance(browser) {
+  const context = await browser.newContext({ colorScheme: "light" });
+  await context.route("https://learn.uwaterloo.ca/**", route => route.fulfill({
+    contentType: "text/html", body: `<!doctype html><html><head><style>${css}</style></head><body>LEARN fixture</body></html>`
+  }));
+  // Simulate extension storage across tabs using same-origin storage events.
+  const mockStorage = () => {
+    const listeners = [];
+    const legacy = "mode";
+    const key = "appearance";
+    window.chrome.storage = {
+      local: {
+        get(defaults, callback) {
+          const stored = localStorage.getItem(key);
+          callback({ ...defaults, mode: localStorage.getItem(legacy) || defaults.mode, appearance: JSON.parse(stored || "null") });
+        }
+      },
+      onChanged: { addListener: listener => listeners.push(listener) }
+    };
+    window.chrome.runtime = { onMessage: { addListener() {} } };
+    window.addEventListener("storage", event => {
+      if (event.key === key) for (const listener of listeners) {
+        listener({ appearance: { newValue: JSON.parse(event.newValue) } }, "local");
+      }
+    });
+    window.saveAppearance = preferences => {
+      localStorage.setItem(key, JSON.stringify(preferences));
+      for (const listener of listeners) listener({ appearance: { newValue: preferences } }, "local");
+    };
+  };
+  await context.addInitScript({ content: `(${mockStorage.toString()})();\n` + core + "\n" + appearance + "\n" + content });
+  const first = await context.newPage();
+  const second = await context.newPage();
+  const origin = "https://learn.uwaterloo.ca";
+  await first.goto(origin + "/d2l/home");
+  await second.goto(origin + "/d2l/le/content/123/Home");
+  async function expectTheme(page, expected) {
+    await page.waitForFunction(value => document.documentElement.getAttribute("data-uw-learn-theme") === value, expected);
+  }
+  await expectTheme(first, "github");
+  await expectTheme(second, "github");
+
+  await first.evaluate(() => saveAppearance({ mode: "oled", automation: "system" }));
+  await expectTheme(first, null);
+  await expectTheme(second, null);
+  await first.emulateMedia({ colorScheme: "dark" });
+  await second.emulateMedia({ colorScheme: "dark" });
+  await expectTheme(first, "oled");
+  await expectTheme(second, "oled");
+  await second.reload();
+  await expectTheme(second, "oled");
+  const fresh = await context.newPage();
+  await fresh.emulateMedia({ colorScheme: "dark" });
+  await fresh.goto(origin + "/d2l/home");
+  await expectTheme(fresh, "oled");
+  await fresh.close();
+  await second.goto(origin + "/d2l/lms/quizzing/user/quiz_attempt.d2l");
+  await expectTheme(second, null);
+  await second.goto(origin + "/d2l/lms/legacy/selfregistration.d2l");
+  await expectTheme(second, null);
+  await second.goto(origin + "/d2l/home");
+  await expectTheme(second, "oled");
+
+  // A controlled local clock crosses both scheduled boundaries.
+  await first.clock.install({ time: new Date(2026, 11, 22, 19, 59, 58) });
+  await first.evaluate(() => saveAppearance({ mode: "github", automation: "schedule", start: "20:00", end: "20:01" }));
+  await expectTheme(first, null);
+  await first.clock.runFor(2500);
+  await expectTheme(first, "github");
+  await first.clock.runFor(60000);
+  await expectTheme(first, null);
+  await first.evaluate(() => saveAppearance({ mode: "github", automation: "manual" }));
+  await expectTheme(first, "github");
+  await expectTheme(second, "github");
+  await context.close();
+  console.log("Automatic theme content integration, shared preferences, reload, exclusions, and scheduled boundaries passed");
 }
 
 async function testDynamicRendering(browser) {
@@ -412,6 +528,7 @@ async function testDynamicRendering(browser) {
     assert.deepEqual(await snapshot(page), original);
     console.log("Site default restoration passed");
     await testPopup(browser);
+    await testAutomaticAppearance(browser);
     await testDynamicRendering(browser);
   } finally {
     await browser.close();

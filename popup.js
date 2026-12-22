@@ -1,70 +1,170 @@
 "use strict";
 
+const { DEFAULT_APPEARANCE, normalizeAppearance, createAppearanceScheduler } = UWEclipseAppearance;
 const options = [...document.querySelectorAll("input[name=mode]")];
+const switching = document.getElementById("switching");
+const automation = document.getElementById("automation");
+const automationValue = document.getElementById("automation-value");
+const automationOptions = [...document.querySelectorAll("[data-automation]")];
+const saveScheduleButton = document.getElementById("save-schedule");
+const schedule = document.getElementById("schedule");
+const start = document.getElementById("start");
+const end = document.getElementById("end");
+const siteOption = document.getElementById("site-option");
+const legend = document.getElementById("appearance-legend");
 const message = document.getElementById("message");
-const { DEFAULT_THEME, normalizeTheme } = UWLearnDarkCore;
-let activeTab;
+const controls = [...options, ...automationOptions, start, end];
+const names = { github: "GitHub Dark", oled: "OLED Dark", site: "Site default" };
+let preferences = DEFAULT_APPEARANCE;
 let currentPolicy;
+let currentTheme = preferences.mode;
+let revision = 0;
+let validationError = false;
+let scheduleChanged = false;
+const scheduler = createAppearanceScheduler(window, theme => {
+  currentTheme = theme;
+  updateMessage();
+});
 
-function updateSelection(mode) {
-  const selected = options.find(option => option.value === normalizeTheme(mode));
-  selected.checked = true;
+function render(value) {
+  preferences = normalizeAppearance(value);
+  options.find(option => option.value === preferences.mode).checked = true;
+  for (const option of automationOptions) {
+    const selected = option.dataset.automation === preferences.automation;
+    option.setAttribute("aria-pressed", String(selected));
+    if (selected) automationValue.textContent = option.textContent;
+  }
+  start.value = preferences.start;
+  end.value = preferences.end;
+  schedule.hidden = preferences.automation !== "schedule";
+  siteOption.hidden = preferences.automation !== "manual";
+  legend.textContent = preferences.automation === "manual" ? "Appearance" : "Dark palette";
+  validationError = false;
+  scheduleChanged = false;
+  saveScheduleButton.disabled = true;
+  start.removeAttribute("aria-invalid");
+  end.removeAttribute("aria-invalid");
+  scheduler.setPreferences(preferences);
 }
 
-function updateMessage(saved = false) {
+function updateMessage() {
+  if (validationError) {
+    message.textContent = "Choose two different valid times.";
+    return;
+  }
+  if (scheduleChanged) {
+    message.textContent = "Save your new schedule times.";
+    return;
+  }
   if (currentPolicy === "excluded") {
-    message.textContent = "This workflow uses LEARN's default appearance. Your selected theme resumes on other pages.";
-  } else if (currentPolicy === "interface") {
-    message.textContent = saved ? "Appearance updated." : "Applies automatically to LEARN.";
+    message.textContent = "This workflow uses LEARN's default appearance. Your settings resume on other pages.";
+  } else if (currentPolicy !== "interface") {
+    message.textContent = "Open or refresh a LEARN page to preview your appearance.";
+  } else if (preferences.automation !== "manual") {
+    message.textContent = `Currently using ${names[currentTheme]}. ${preferences.automation === "system" ? "Following your system." : "Following your schedule."}`;
   } else {
-    message.textContent = "Open or refresh a LEARN page to preview this theme.";
+    message.textContent = `Currently using ${names[currentTheme]}.`;
   }
 }
 
 async function checkPage() {
   try {
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    activeTab = tabs[0]?.id;
-    if (activeTab === undefined) return;
-    const response = await chrome.tabs.sendMessage(activeTab, { type: "learn-dark:status" }, { frameId: 0 });
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id === undefined) return;
+    const response = await chrome.tabs.sendMessage(tab.id, { type: "learn-dark:status" }, { frameId: 0 });
     currentPolicy = response?.policy;
   } catch {
     currentPolicy = undefined;
   }
 }
 
-async function initialize() {
-  options.forEach(option => { option.disabled = true; });
+function setBusy(busy) {
+  controls.forEach(control => { control.disabled = busy; });
+  automation.setAttribute("aria-disabled", String(busy));
+  saveScheduleButton.disabled = busy || validationError || !scheduleChanged;
+}
+
+async function save(next) {
+  setBusy(true);
+  const before = revision;
   try {
-    const result = await chrome.storage.local.get({ mode: DEFAULT_THEME });
-    updateSelection(result.mode);
-    await checkPage();
+    await chrome.storage.local.set({ appearance: next });
+    if (revision === before) render(next);
     updateMessage();
-    options.forEach(option => { option.disabled = false; });
   } catch {
-    message.textContent = "Couldn't load your appearance setting.";
+    render(preferences);
+    message.textContent = "Couldn't save your appearance setting.";
+  } finally {
+    setBusy(false);
   }
 }
 
 for (const option of options) {
-  option.addEventListener("change", async () => {
-    try {
-      await chrome.storage.local.set({ mode: option.value });
-      updateMessage(true);
-    } catch {
-      message.textContent = "Couldn't save your appearance setting.";
-      try {
-        const result = await chrome.storage.local.get({ mode: DEFAULT_THEME });
-        updateSelection(result.mode);
-      } catch {
-        // The previous preference could not be recovered.
-      }
-    }
+  option.addEventListener("change", () => {
+    save({ ...preferences, mode: option.value });
   });
 }
 
-chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.mode) updateSelection(changes.mode.newValue);
+automation.addEventListener("click", event => {
+  if (automation.getAttribute("aria-disabled") === "true") event.preventDefault();
 });
+
+for (const option of automationOptions) {
+  option.addEventListener("click", () => {
+    switching.open = false;
+    automation.focus();
+    save(normalizeAppearance({ ...preferences, automation: option.dataset.automation }));
+  });
+}
+document.addEventListener("pointerdown", event => {
+  if (!switching.contains(event.target)) switching.open = false;
+});
+switching.addEventListener("keydown", event => {
+  if (event.key === "Escape" && switching.open) {
+    event.stopPropagation();
+    switching.open = false;
+    automation.focus();
+  }
+});
+
+function validateSchedule() {
+  validationError = start.value === end.value || !start.validity.valid || !end.validity.valid;
+  scheduleChanged = start.value !== preferences.start || end.value !== preferences.end;
+  for (const input of [start, end]) {
+    if (validationError) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  }
+  saveScheduleButton.disabled = validationError || !scheduleChanged;
+  updateMessage();
+}
+
+start.addEventListener("input", validateSchedule);
+end.addEventListener("input", validateSchedule);
+saveScheduleButton.addEventListener("click", () => {
+  validateSchedule();
+  if (!validationError && scheduleChanged) save({ ...preferences, start: start.value, end: end.value });
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.appearance) {
+    revision++;
+    render(changes.appearance.newValue);
+    updateMessage();
+  }
+});
+
+async function initialize() {
+  setBusy(true);
+  const before = revision;
+  try {
+    const result = await chrome.storage.local.get({ appearance: null, mode: DEFAULT_APPEARANCE.mode });
+    if (before === revision) render(normalizeAppearance(result.appearance, result.mode));
+    await checkPage();
+    updateMessage();
+    setBusy(false);
+  } catch {
+    message.textContent = "Couldn't load your appearance setting.";
+  }
+}
 
 initialize();
