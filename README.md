@@ -8,7 +8,7 @@ A native-feeling dark mode extension for University of Waterloo's LEARN, with tw
 - **OLED Dark** uses a true-black page background.
 - **Site default** restores LEARN's original appearance.
 
-The preview applies on Waterloo LEARN pages automatically and stores only your chosen theme in browser-local storage. No account data, grades, messages or course content are collected or transmitted.
+The preview applies on Waterloo LEARN pages automatically and stores only your appearance preferences in browser-local storage. No account data, grades, messages or course content are collected or transmitted.
 
 ## Test locally in Chrome or Edge
 
@@ -21,7 +21,15 @@ Changes apply to open LEARN pages. When developing, reload the unpacked preview 
 
 Select **Report an issue** in the popup to open the [GitHub Issues page](https://github.com/RipLiquid/UW-Eclipse/issues).
 
-To return to normal appearance, choose **Site default** in the popup. You can also remove the preview through your browser's Extensions page and refresh LEARN.
+To return to normal appearance, choose **Manual** switching and **Site default** in the popup. You can also remove the preview through your browser's Extensions page and refresh LEARN.
+
+## Appearance switching
+
+- **Manual** keeps your chosen GitHub Dark, OLED Dark, or Site default.
+- **Follow system appearance** uses the selected dark palette when your system prefers dark appearance and Site default otherwise.
+- **Scheduled dark mode** applies your selected dark palette between the start and end times. The initial schedule is 8 PM to 7 AM in your local time, and you can customize it using **Save times**.
+
+The settings apply across open LEARN tabs and persist in browser storage. Existing appearance preferences carry forward as manual settings. Schedule transitions are recalculated at local minute boundaries and when a page becomes active.
 
 ## Coverage
 
@@ -33,9 +41,9 @@ Active quiz and survey-taking workflows and self-registration always use the sit
 
 ## Development validation
 
-Run the route and frame policy tests from this folder:
+Run the route, frame policy and appearance scheduling tests from this folder:
 
-    node --test tests/theme.test.cjs
+    node --test tests/theme.test.cjs tests/appearance.test.cjs
 
 Run the layout regression checks with installed Chrome and `playwright-core`:
 

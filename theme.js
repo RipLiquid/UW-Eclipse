@@ -2,24 +2,26 @@
   "use strict";
 
   const controller = UWLearnDarkCore.createController();
+  const { DEFAULT_APPEARANCE, normalizeAppearance, createAppearanceScheduler } = UWEclipseAppearance;
+  const scheduler = createAppearanceScheduler(window, theme => controller.setTheme(theme));
   let revision = 0;
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area !== "local" || !changes.mode) return;
+    if (area !== "local" || !changes.appearance) return;
     revision++;
-    controller.setTheme(changes.mode.newValue);
+    scheduler.setPreferences(changes.appearance.newValue);
   });
 
   const initialRevision = revision;
-  chrome.storage.local.get({ mode: UWLearnDarkCore.DEFAULT_THEME }, result => {
+  chrome.storage.local.get({ appearance: null, mode: DEFAULT_APPEARANCE.mode }, result => {
     if (chrome.runtime.lastError || revision !== initialRevision) return;
-    controller.setTheme(result.mode);
+    scheduler.setPreferences(normalizeAppearance(result.appearance, result.mode));
   });
 
-  // If the preview is disabled/reloaded, refresh the tab to remove the
-  // browser's previously injected content scripts and stylesheet.
+  // An extension reload requires a page refresh to replace its content script.
   chrome.runtime.onMessage.addListener((message, _sender, respond) => {
     if (message?.type === "learn-dark:status") {
+      scheduler.refresh();
       controller.update();
       respond({ policy: controller.getPolicy() });
     }
