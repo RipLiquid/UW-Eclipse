@@ -76,4 +76,4 @@ Compared with V2.0.1 in the same isolated Chrome fixture, three late course card
 
 ## V2.1.1 Content sidebar fix
 
-- Corrected the light vertical divider appearing below the classic Content sidebar. The original separator geometry is preserved and both dark palettes use their subtle border color. Verified on the affected Content page in Chrome and in the browser fixture, including Site default restoration.
+- Removed the visible vertical divider appearing below the classic Content sidebar by making the background separator transparent for both dark palettes. The original geometry and visible sidebar's own edge are preserved. The browser fixture checks this along with Site default restoration.

@@ -323,7 +323,7 @@ async function testDynamicRendering(browser) {
       assert.equal(actual.empty, base);
       assert.equal(actual.emptyBorder, border);
       assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
-      assert.equal(actual.sidebarDivider, theme === "github" ? "rgb(33, 38, 45)" : "rgb(38, 38, 38)");
+      assert.equal(actual.sidebarDivider, "rgba(0, 0, 0, 0)");
       assert.equal(actual.rubricHeader, surface);
       assert.equal(actual.rubricCriterion, surface);
       assert.equal(actual.rubricScore, base);
