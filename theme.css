@@ -17,7 +17,7 @@ html[data-uw-learn-editor] {
   --uw-border-subtle: #21262d;
   --uw-text: #e6edf3;
   --uw-subtle: #b1bac4;
-  --uw-muted: #9198a1;
+  --uw-muted: #9aa2ab;
   --uw-link: #58a6ff;
   --uw-link-hover: #84c4ff;
   --uw-primary-ink: #0d1117;
@@ -171,7 +171,7 @@ html[data-uw-learn-theme] :is(
   .d2l-collapsepane-content, .d2l-collapsepane-header,
   .d2l-page-collapsepane-handle, .d2l-page-header-dark,
   .d2l-twopanelselector-side, .d2l-column-side-bg, .d2l-column-flip-side,
-  .d2l-tabs-scroll-next-container, .d2l-tabs-scroll-prev-container,
+  .d2l-tabs-scroll-next-container, .d2l-tabs-scroll-prev-container, .d2l-tabs-scroll-previous-container,
   .d2l-organization-image, .d2l-course-banner, .d2l-list,
   .d2l-le-disc-post, .d2l-le-disc-post-border,
   .d2l-datalist-nesteditem-accordion,
@@ -208,9 +208,22 @@ html[data-uw-learn-theme] :is(.d2l-twopanelselector-side, .d2l-collapsepane-head
   background-image: none !important;
 }
 
+/* Legacy calendar sidebars use a hard-coded light inset shadow and rule. */
+html[data-uw-learn-theme] :is(.d2l-column-flip-side, .d2l-column-flip .d2l-column-side-bg) {
+  box-shadow: 5px 0 4px -3px var(--uw-shadow) inset !important;
+}
+
+html[data-uw-learn-theme] .d2l-sep > hr {
+  border-color: var(--uw-border) !important;
+}
+
 /* Hide the background separator where it extends below the Content sidebar. */
 html[data-uw-learn-theme] .d2l-twopanelselector-side-bg.d2l-twopanelselector-side-sep {
   border-color: transparent !important;
+}
+
+html[data-uw-learn-theme] .d2l-le-TreeAccordionItem {
+  border-top-color: var(--uw-border) !important;
 }
 
 html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-anchor {
@@ -246,12 +259,12 @@ html[data-uw-learn-theme] img.d2l-image[src*="/tier2/check.svg"] {
 }
 
 html[data-uw-learn-theme] #CompletionTaskForm .d2l-container-icon,
-html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-topic-view .d2l-container-icon {
+html[data-uw-learn-theme] .d2l-topic-view .d2l-container-icon {
   position: relative;
 }
 
 html[data-uw-learn-theme] #CompletionTaskForm .d2l-container-icon::before,
-html[data-uw-learn-theme] .d2l-page-collapsepane-content .d2l-topic-view .d2l-container-icon::before {
+html[data-uw-learn-theme] .d2l-topic-view .d2l-container-icon::before {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
