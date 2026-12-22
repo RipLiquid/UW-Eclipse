@@ -27,6 +27,8 @@ To return to normal appearance, choose **Site default** in the popup. You can al
 
 The preview activates Brightspace's native dark mode and defines semantic palettes for modern custom elements. Compatibility styles cover the recorded legacy page families, including navigation, widgets, forms, calendars, tables, discussion threads, upload/feedback views, overlays, and rich-text editor surfaces. Interface frames on the LEARN host are eligible; authored documents and external tools retain their own appearance.
 
+Since V2.1, newly rendered components are styled as they appear. The engine observes changes in the document and open shadow roots, with an infrequent reconciliation for components that initialize without a DOM mutation.
+
 Active quiz and survey-taking workflows and self-registration always use the site default. Quiz lists, completed quiz results, and survey lists remain eligible for dark mode. The theme resumes automatically when navigating back to eligible pages.
 
 ## Development validation
@@ -43,6 +45,6 @@ An absolute path to an existing `playwright-core` installation may be passed as 
 
 The engine has also been exercised in isolated Chrome against a controlled local test fixture using both dark palettes, native-style shadow components, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
 
-The local preview has been tested on authenticated LEARN in Chrome, with GitHub Dark as the primary palette and OLED Dark as a secondary smoke test. See the [validation report](VALIDATION.md) for verified workflows, fixes, and remaining coverage. The [interface audit](INTERFACE-AUDIT.md) records the original page and component mapping.
+The local preview has been tested on authenticated LEARN in Chrome, with GitHub Dark as the primary palette and OLED Dark as a secondary smoke test. See the [validation report](VALIDATION.md) for verified workflows, rendering performance measurements, fixes, and remaining coverage. The [interface audit](INTERFACE-AUDIT.md) records the original page and component mapping.
 
 Independent project, unaffiliated with the University of Waterloo or D2L.

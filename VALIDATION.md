@@ -39,7 +39,7 @@ OLED Dark smoke testing covered the dashboard, course cards, course content, ass
 - Self-registration visibly restores the original site theme in Chrome under both GitHub and OLED. No registration was performed.
 - Active quiz attempts and live survey-taking are excluded by route and frame policy. These workflows were verified using controlled fixtures and route tests because active assessments were deliberately left untouched.
 - PDFs, course images, embedded course-authored documents and external tools keep their authored appearance. Instructor-defined rich-text colors can have variable contrast against the dark shell.
-- Some late-loading custom elements briefly retain their original styling until the shadow compatibility rules apply.
+- Most late-loading custom elements are now styled before the next paint. A small number of unusual components can still require the fallback check if their shadow root or stylesheet changes without a DOM mutation.
 - Administrator-only views, unavailable populated tool variants, discussion reply and full submission workflows, third-party tools, and formal accessibility testing still require appropriate test accounts or fixtures. No messages, discussion posts, files or settings changes were submitted during the live test.
 
 ## Automated checks
@@ -61,3 +61,15 @@ The browser layout regression fixture also passes in GitHub Dark and OLED Dark, 
 - Verified the CSV download-only topic in GitHub Dark, including its file metadata, both download controls and the expandable topic navigator. No file download was initiated.
 - Rechecked the ungraded rubric preview. All overall levels remain neutral, the rubric table retains its header hierarchy, and a wide, horizontally scrollable rubric responds to its navigation control.
 - Corrected the remaining overall-score divider in its slotted component and added browser regression coverage. GitHub and OLED fixtures pass, including site-default restoration. The final live divider recheck was interrupted.
+
+## V2.1 rendering performance
+
+The reported dashboard sequence showed the white course-card backgrounds and temporarily invisible Waterloo wordmark while LEARN was loading. The compatibility engine now observes newly inserted subtrees, including nested open shadow roots, and follows custom-element upgrades through a page-world definition listener. A short animation-frame probe covers deferred initialization, with lightweight checks and a ten-second reconciliation as fallbacks. Shadow observers and the periodic fallback timer are stopped in Site default, and detached shadow roots are cleaned up.
+
+Compared with V2.0.1 in the same isolated Chrome fixture, three late course card insertions changed from 2,136 ms, 1,086 ms and 1,399 ms to 1 ms, 0 ms and 0 ms (rounded to the nearest millisecond). A separate five-second idle test recorded two full-document shadow scans in V2.0.1 and zero in V2.1. These measurements represent extension styling latency and scan frequency. LEARN still controls the time required to retrieve and render course data.
+
+- Browser regression coverage confirms newly inserted cards are dark by their first animation frame, including nesting, deferred roots, upgrades after the short probe, and detached/reinserted roots.
+- The loading-spinner surface and animated ring use the selected palette, based on [Brightspace's spinner component](https://github.com/BrightspaceUI/core/blob/main/components/loading-spinner/loading-spinner.js). The fixture verifies its colors.
+- The authenticated Chrome dashboard was refreshed, switched between populated and empty term lists, navigated to a course home and content module, and returned to the dashboard. The first captured populated dashboard state had readable cards and wordmark. The dark spinner was also captured live when switching to All Courses, followed by immediate dark course cards.
+- Both dark palettes and Site default were exercised through the installed popup. The main surfaces and cards restored immediately; the term-scroll arrow's dark gradient remained visible in Site default during the in-place switch. Further investigation of that native component is pending.
+- Self-registration remained light, and GitHub Dark resumed on returning to the dashboard. The automated browser fixture verifies same-document quiz-route transitions, an embedded assessment marker, palette switching, and observer disposal.
