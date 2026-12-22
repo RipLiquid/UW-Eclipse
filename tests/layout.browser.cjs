@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { chromium } = require(process.argv[2] || "playwright-core");
+const axeScript = process.argv[3];
 
 const root = path.resolve(__dirname, "..");
 const css = fs.readFileSync(path.join(root, "theme.css"), "utf8");
@@ -14,6 +15,9 @@ const definitions = fs.readFileSync(path.join(root, "component-definitions.js"),
 const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
   .d2l-grid-container { padding: 16px 0; }
+  .d2l-navigation-s-notification .d2l-datalist-container { background: linear-gradient(to bottom, #f9fbff, transparent); }
+  .d2l-input { border: 1px solid #cdd5dc; }
+  .d2l-htmlblock a { text-decoration: none; }
   .d2l-le-TreeAccordionItem { border-top: 1px solid #e3e9f1; }
   .d2l-column-flip-side, .d2l-column-side-bg { box-shadow: 5px 0 4px -3px #bbb inset; }
   .d2l-sep > hr { border: 0; border-top: 1px solid #e3e9f1; }
@@ -29,6 +33,10 @@ const fixture = `<!doctype html><html><head><style>
   .d2l-datalist-item { border-top: 1px solid #cdd5dc; }
   .d2l-datalist-no-padding > li:first-child { border-top-color: transparent; }
 </style><style>${css}</style></head><body class="d2l-tiles-container">
+  <label>Search <input id="accessible-search" class="d2l-input" placeholder="Search"></label>
+  <div class="d2l-htmlblock">Course <a id="accessible-link" href="#course">information</a></div>
+  <d2l-input-text></d2l-input-text>
+  <div class="d2l-navigation-s-notification"><div class="d2l-datalist-container">No items found.</div></div>
   <div class="d2l-grid-container">
     <table class="d2l-table d2l-grid"><tbody>
       <tr class="d_gh"><th>Column</th><th>Value</th></tr>
@@ -55,7 +63,11 @@ const fixture = `<!doctype html><html><head><style>
   <d2l-rubric-overall-score></d2l-rubric-overall-score>
   <d2l-rubric-total-score></d2l-rubric-total-score>
   <d2l-rubric-assessment></d2l-rubric-assessment>
-  <script>customElements.define('d2l-empty-state-simple', class extends HTMLElement {
+  <script>customElements.define('d2l-input-text', class extends HTMLElement {
+    constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
+      '<style>input{border:1px solid var(--d2l-theme-border-color-standard,#cdd5dc);outline:none}</style><input aria-label="Shadow search">'; }
+  });
+  customElements.define('d2l-empty-state-simple', class extends HTMLElement {
     constructor() { super(); this.attachShadow({mode:'open'}).innerHTML =
       '<style>:host{display:block;border:1px solid #cdd5dc}.state-container{background:white}</style><div class="state-container">No items</div>'; }
   });
@@ -91,6 +103,7 @@ async function snapshot(page) {
     const assessment = document.querySelector("d2l-rubric-assessment").shadowRoot;
     const rubricStyle = (shadow, selector) => getComputedStyle(shadow.querySelector(selector));
     return {
+      messageGradient: getComputedStyle(document.querySelector(".d2l-navigation-s-notification .d2l-datalist-container")).backgroundImage,
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
       header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
       rowHeading: bg("#data-row th"), note: bg("#note-row td"),
@@ -135,15 +148,55 @@ async function checkPaletteContrast(page) {
       ...["page", "surface", "raised", "selected", "floating"].flatMap(background =>
         ["text", "subtle", "muted", "link"].map(foreground => [foreground, background])),
       ["primary-ink", "link"], ["success", "success-bg"],
-      ["warning", "warning-bg"], ["error", "error-bg"]
+      ["warning", "warning-bg"], ["error", "error-bg"],
+      ...["page", "surface", "raised", "hover", "selected", "floating"].flatMap(background =>
+        ["control-border", "focus"].map(foreground => [foreground, background]))
     ].map(([foreground, background]) => {
       const [light, dark] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
       return { foreground, background, ratio: (light + 0.05) / (dark + 0.05) };
     });
   });
   for (const { foreground, background, ratio } of ratios) {
-    assert.ok(ratio >= 4.5, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`);
+    const threshold = ["control-border", "focus"].includes(foreground) ? 3 : 4.5;
+    assert.ok(ratio >= threshold, `${foreground} on ${background}: ${ratio.toFixed(2)}:1`);
   }
+}
+
+async function auditPopup(page, state) {
+  if (!axeScript) return;
+  await page.addScriptTag({ path: axeScript });
+  const violations = await page.evaluate(async () => {
+    const result = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }
+    });
+    return result.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(node => node.target) }));
+  });
+  assert.deepEqual(violations, [], `Popup accessibility violations in ${state}`);
+}
+
+async function checkInteractiveStyles(page) {
+  const expected = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    function rgb(variable) {
+      const [r,g,b] = style.getPropertyValue(variable).trim().slice(1).match(/.{2}/g).map(part => parseInt(part, 16));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+    return { focus: rgb("--uw-focus"), border: rgb("--uw-control-border") };
+  });
+  const search = page.locator("#accessible-search");
+  await search.focus();
+  await page.keyboard.press("Tab");
+  assert.equal(await page.locator("#accessible-link").evaluate(el => el === document.activeElement), true);
+  assert.equal(await page.locator("#accessible-link").evaluate(el => getComputedStyle(el).outlineColor), expected.focus);
+  assert.equal(await page.locator("#accessible-link").evaluate(el => getComputedStyle(el).textDecorationLine), "underline");
+  assert.equal(await search.evaluate(el => getComputedStyle(el).borderTopColor), expected.border);
+  assert.equal(await search.evaluate(el => getComputedStyle(el, "::placeholder").opacity), "1");
+  await page.keyboard.press("Tab");
+  const input = page.locator("d2l-input-text input");
+  assert.equal(await input.evaluate(el => el === el.getRootNode().activeElement), true);
+  assert.equal(await input.evaluate(el => getComputedStyle(el).outlineColor), expected.focus);
+  assert.equal(await input.evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+  assert.equal(await input.evaluate(el => getComputedStyle(el).borderTopColor), expected.border);
 }
 
 async function testPopup(browser) {
@@ -163,6 +216,7 @@ async function testPopup(browser) {
           return { ...defaults, ...(mode === null ? {} : { mode }), appearance };
         },
         async set({ appearance }) {
+          await new Promise(resolve => setTimeout(resolve, 30));
           sessionStorage.setItem("appearance", JSON.stringify(appearance));
           for (const listener of listeners) listener({ appearance: { newValue: appearance } }, "local");
         }
@@ -177,6 +231,7 @@ async function testPopup(browser) {
   await page.goto("https://uw-eclipse.test/popup.html");
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.waitForFunction(() => document.querySelector("header img")?.naturalWidth === 48);
+  await auditPopup(page, "manual");
   assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
@@ -184,14 +239,17 @@ async function testPopup(browser) {
   await page.evaluate(() => sessionStorage.setItem("mode", "native"));
   await page.reload();
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
-  await page.getByRole("radio", { name: /OLED Dark/ }).check();
+  await page.getByRole("radio", { name: /GitHub Dark/ }).focus();
+  await page.keyboard.press("ArrowDown");
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "oled");
+  await page.waitForFunction(() => document.activeElement?.value === "oled");
   await page.reload();
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "oled");
   await page.locator("#automation").focus();
   await page.keyboard.press("Enter");
   assert.equal(await page.locator("#switching").getAttribute("open"), "");
   assert.equal(await page.locator(".switching-options").evaluate(el => getComputedStyle(el).borderRadius), "12px");
+  await auditPopup(page, "open switching menu");
   assert.equal(await page.locator("[data-automation=manual]").evaluate(el => getComputedStyle(el).borderRadius), "8px");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Escape");
@@ -207,6 +265,16 @@ async function testPopup(browser) {
   await page.locator("#automation").click();
   await page.getByRole("button", { name: "Scheduled dark mode" }).click();
   await page.waitForFunction(() => document.getElementById("schedule").hidden === false);
+  await auditPopup(page, "schedule");
+  await page.setViewportSize({ width: 320, height: 400 });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
+  await page.waitForFunction(() => document.getElementById("message").textContent.includes("System high contrast"));
+  assert.equal(await page.locator(".swatch").first().isVisible(), false);
+  assert.equal(await page.locator(".theme-option").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+  await auditPopup(page, "forced colors");
+  await page.emulateMedia({ forcedColors: "none", reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 336, height: 650 });
   await page.locator("#start").fill("07:00");
   await page.locator("#start").blur();
   await page.waitForFunction(() => document.getElementById("message").textContent.includes("different valid times"));
@@ -275,6 +343,10 @@ async function testAutomaticAppearance(browser) {
   await first.emulateMedia({ colorScheme: "dark" });
   await second.emulateMedia({ colorScheme: "dark" });
   await expectTheme(first, "oled");
+  await expectTheme(second, "oled");
+  await second.emulateMedia({ forcedColors: "active" });
+  await expectTheme(second, null);
+  await second.emulateMedia({ forcedColors: "none" });
   await expectTheme(second, "oled");
   await second.reload();
   await expectTheme(second, "oled");
@@ -489,7 +561,9 @@ async function testDynamicRendering(browser) {
       await page.evaluate(value => controller.setTheme(value), theme);
       await page.waitForFunction(color => getComputedStyle(document.querySelector("d2l-empty-state-simple").shadowRoot.querySelector(".state-container")).backgroundColor === color, base);
       await checkPaletteContrast(page);
+      await checkInteractiveStyles(page);
       const actual = await snapshot(page);
+      assert.equal(actual.messageGradient, "none");
       assert.equal(actual.page, base);
       assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");
       assert.equal(actual.table, base);
@@ -524,6 +598,10 @@ async function testDynamicRendering(browser) {
       assert.deepEqual(actual.dimensions, original.dimensions);
       console.log(`${theme}: table, download card, sidebar, empty state, rubric states and original dimensions passed`);
     }
+    await page.emulateMedia({ contrast: "more" });
+    const elevatedBorder = await page.locator("#accessible-search").evaluate(el => getComputedStyle(el).borderTopColor);
+    assert.equal(elevatedBorder, "rgb(230, 230, 230)");
+    await page.emulateMedia({ contrast: "no-preference" });
     await page.evaluate(() => controller.setTheme("site"));
     assert.deepEqual(await snapshot(page), original);
     console.log("Site default restoration passed");

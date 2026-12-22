@@ -14,6 +14,7 @@ const siteOption = document.getElementById("site-option");
 const legend = document.getElementById("appearance-legend");
 const message = document.getElementById("message");
 const controls = [...options, ...automationOptions, start, end];
+const forcedColors = window.matchMedia("(forced-colors: active)");
 const names = { github: "GitHub Dark", oled: "OLED Dark", site: "Site default" };
 let preferences = DEFAULT_APPEARANCE;
 let currentPolicy;
@@ -58,6 +59,8 @@ function updateMessage() {
   }
   if (currentPolicy === "excluded") {
     message.textContent = "This workflow uses LEARN's default appearance. Your settings resume on other pages.";
+  } else if (forcedColors.matches) {
+    message.textContent = "System high contrast is active. Your theme resumes when it ends.";
   } else if (currentPolicy !== "interface") {
     message.textContent = "Open or refresh a LEARN page to preview your appearance.";
   } else if (preferences.automation !== "manual") {
@@ -85,6 +88,7 @@ function setBusy(busy) {
 }
 
 async function save(next) {
+  const focused = document.activeElement;
   setBusy(true);
   const before = revision;
   try {
@@ -96,6 +100,14 @@ async function save(next) {
     message.textContent = "Couldn't save your appearance setting.";
   } finally {
     setBusy(false);
+    // Disabling a focused control during the storage write can move focus to
+    // the body. Restore it only if the user has not moved somewhere else.
+    if (document.activeElement === document.body && focused !== document.body) {
+      const target = focused === saveScheduleButton && focused.disabled ? end : focused;
+      if (target.isConnected && !target.disabled && target.getClientRects().length) {
+        target.focus({ preventScroll: true });
+      }
+    }
   }
 }
 
@@ -116,11 +128,15 @@ for (const option of automationOptions) {
     save(normalizeAppearance({ ...preferences, automation: option.dataset.automation }));
   });
 }
-document.addEventListener("pointerdown", event => {
+function closeMenuOutside(event) {
   if (!switching.contains(event.target)) switching.open = false;
-});
+}
+document.addEventListener("pointerdown", closeMenuOutside);
+document.addEventListener("focusin", closeMenuOutside);
+forcedColors.addEventListener("change", updateMessage);
 switching.addEventListener("keydown", event => {
   if (event.key === "Escape" && switching.open) {
+    event.preventDefault();
     event.stopPropagation();
     switching.open = false;
     automation.focus();

@@ -29,7 +29,7 @@ To return to normal appearance, choose **Manual** switching and **Site default**
 - **Follow system appearance** uses the selected dark palette when your system prefers dark appearance and Site default otherwise.
 - **Scheduled dark mode** applies your selected dark palette between the start and end times. The initial schedule is 8 PM to 7 AM in your local time, and you can customize it using **Save times**.
 
-The settings apply across open LEARN tabs and persist in browser storage. Existing appearance preferences carry forward as manual settings. Schedule transitions are recalculated at local minute boundaries and when a page becomes active.
+The settings apply across open LEARN tabs and persist in browser storage. Existing appearance preferences carry forward as manual settings. Schedule transitions are recalculated at local minute boundaries and when a page becomes active. Browser forced-colors mode temporarily restores Site default and resumes your saved appearance when forced colors end.
 
 ## Coverage
 
@@ -49,7 +49,7 @@ Run the layout regression checks with installed Chrome and `playwright-core`:
 
     node tests/layout.browser.cjs
 
-An absolute path to an existing `playwright-core` installation may be passed as the first argument. The browser uses synthetic local fixtures.
+An absolute path to an existing `playwright-core` installation may be passed as the first argument. The browser uses synthetic local fixtures. Optionally pass the path to an installed `axe-core/axe.min.js` as the second argument to audit the popup. The fixtures also check semantic color contrast, keyboard focus, zoom/reflow, reduced motion, and forced colors.
 
 The engine has also been exercised in isolated Chrome against a controlled local test fixture using both dark palettes, native-style shadow components, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
 

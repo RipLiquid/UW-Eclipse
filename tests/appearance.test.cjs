@@ -47,13 +47,15 @@ test("scheduler responds to system changes, timer boundaries, resume, and dispos
   const document = new EventTarget();
   const media = new EventTarget();
   media.matches = false;
+  const forced = new EventTarget();
+  forced.matches = false;
   let now = at(19, 59);
   let timer;
   let nextId = 0;
   const win = {
     document,
     Date: class extends Date { constructor() { super(now.getTime()); } },
-    matchMedia: () => media,
+    matchMedia: query => query.includes("forced-colors") ? forced : media,
     addEventListener: events.addEventListener.bind(events),
     removeEventListener: events.removeEventListener.bind(events),
     setTimeout(callback, delay) { timer = { callback, delay, id: ++nextId }; return timer.id; },
@@ -85,6 +87,12 @@ test("scheduler responds to system changes, timer boundaries, resume, and dispos
   scheduler.setPreferences({ ...DEFAULT_APPEARANCE, mode: "github" });
   assert.equal(applied.at(-1), "github");
   assert.equal(timer, undefined);
+  forced.matches = true;
+  forced.dispatchEvent(new Event("change"));
+  assert.equal(applied.at(-1), "site");
+  forced.matches = false;
+  forced.dispatchEvent(new Event("change"));
+  assert.equal(applied.at(-1), "github");
   scheduler.dispose();
   media.dispatchEvent(new Event("change"));
   assert.equal(applied.at(-1), "github");
