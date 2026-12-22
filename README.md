@@ -54,5 +54,3 @@ An absolute path to an existing `playwright-core` installation may be passed as 
 The engine has also been exercised in isolated Chrome against a controlled local test fixture using both dark palettes, native-style shadow components, document and editor frames, same-document navigation into excluded workflows, and site-default restoration.
 
 The local preview has been tested on authenticated LEARN in Chrome, with GitHub Dark as the primary palette and OLED Dark as a secondary smoke test. See the [validation report](VALIDATION.md) for verified workflows, rendering performance measurements, fixes, and remaining coverage. The [interface audit](INTERFACE-AUDIT.md) records the original page and component mapping.
-
-Independent project, unaffiliated with the University of Waterloo or D2L.
