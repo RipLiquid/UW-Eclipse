@@ -19,6 +19,7 @@ const fixture = `<!doctype html><html><head><style>
   .d2l-fileviewer > div { background: #fff; border: 1px solid #cdd5dc; width: 350px; padding: 20px; }
   .d2l-button { background: #e3e9f1; border: 0; padding: 10px; }
   .d2l-page-collapsepane-content, .d2l-page-collapsepane-content-inner { background: #fff; }
+  .d2l-twopanelselector-side-bg.d2l-twopanelselector-side-sep { width: 320px; height: 100px; color: #e3e9f1; border-right: 1px solid currentColor; }
   .vui-selected { background: #e3e9f1; }
   .d2l-datalist-item { border-top: 1px solid #cdd5dc; }
   .d2l-datalist-no-padding > li:first-child { border-top-color: transparent; }
@@ -38,6 +39,7 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-page-collapsepane-content"><div class="d2l-page-collapsepane-content-inner">
     <ul><li class="d2l-datalist-item vui-selected">Selected</li></ul>
   </div></div>
+  <div class="d2l-twopanelselector-side-bg d2l-twopanelselector-side-sep d2l-responsive-collapse-layout"></div>
   <div class="d2l-widget"><ul class="d2l-datalist-no-padding">
     <li class="d2l-datalist-item">First announcement</li><li class="d2l-datalist-item">Second announcement</li>
   </ul></div>
@@ -89,6 +91,7 @@ async function snapshot(page) {
       selected: bg(".vui-selected"), empty: getComputedStyle(host.shadowRoot.querySelector(".state-container")).backgroundColor,
       emptyBorder: getComputedStyle(host).borderTopColor,
       firstDivider: getComputedStyle(document.querySelector(".d2l-widget li:first-child")).borderTopColor,
+      sidebarDivider: getComputedStyle(document.querySelector(".d2l-twopanelselector-side-bg")).borderRightColor,
       rubricHeader: rubricStyle(rubric, "th").backgroundColor,
       rubricCriterion: rubricStyle(rubric, ".criteria").backgroundColor,
       rubricScore: rubricStyle(rubric, ".out-of").backgroundColor,
@@ -98,7 +101,7 @@ async function snapshot(page) {
       overallUnselectedBorder: rubricStyle(overall, ".overall-level:not([data-achieved])").borderTopColor,
       rubricTotalBorder: rubricStyle(total, ".out-of-container").borderTopColor,
       rubricDivider: rubricStyle(assessment, ".compact-divider").borderBottomColor,
-      dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture"].map(selector => {
+      dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture", ".d2l-twopanelselector-side-bg"].map(selector => {
         const { width, height } = document.querySelector(selector).getBoundingClientRect();
         return [width, height];
       })
@@ -320,6 +323,7 @@ async function testDynamicRendering(browser) {
       assert.equal(actual.empty, base);
       assert.equal(actual.emptyBorder, border);
       assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.sidebarDivider, theme === "github" ? "rgb(33, 38, 45)" : "rgb(38, 38, 38)");
       assert.equal(actual.rubricHeader, surface);
       assert.equal(actual.rubricCriterion, surface);
       assert.equal(actual.rubricScore, base);

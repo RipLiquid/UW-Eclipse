@@ -73,3 +73,7 @@ Compared with V2.0.1 in the same isolated Chrome fixture, three late course card
 - The authenticated Chrome dashboard was refreshed, switched between populated and empty term lists, navigated to a course home and content module, and returned to the dashboard. The first captured populated dashboard state had readable cards and wordmark. The dark spinner was also captured live when switching to All Courses, followed by immediate dark course cards.
 - Both dark palettes and Site default were exercised through the installed popup. The main surfaces and cards restored immediately; the term-scroll arrow's dark gradient remained visible in Site default during the in-place switch. Further investigation of that native component is pending.
 - Self-registration remained light, and GitHub Dark resumed on returning to the dashboard. The automated browser fixture verifies same-document quiz-route transitions, an embedded assessment marker, palette switching, and observer disposal.
+
+## V2.1.1 Content sidebar fix
+
+- Corrected the light vertical divider appearing below the classic Content sidebar. The original separator geometry is preserved and both dark palettes use their subtle border color. Verified on the affected Content page in Chrome and in the browser fixture, including Site default restoration.

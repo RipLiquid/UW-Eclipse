@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "UW Eclipse",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "A native-feeling dark mode extension for Waterloo LEARN with GitHub-inspired and OLED themes.",
   "permissions": ["storage"],
   "action": {
