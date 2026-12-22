@@ -208,6 +208,11 @@ html[data-uw-learn-theme] :is(.d2l-twopanelselector-side, .d2l-collapsepane-head
   background-image: none !important;
 }
 
+/* Hide the background separator where it extends below the Content sidebar. */
+html[data-uw-learn-theme] .d2l-twopanelselector-side-bg.d2l-twopanelselector-side-sep {
+  border-color: transparent !important;
+}
+
 html[data-uw-learn-theme] .d2l-le-TreeAccordionItem-anchor {
   color: var(--uw-text) !important;
 }

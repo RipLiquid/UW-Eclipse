@@ -81,15 +81,12 @@
     return pagePolicy(win.location.href);
   }
 
-  function hasActiveAssessment(document) {
-    // Defensive fallback for assessments opened in an embedded or SPA view.
-    return Boolean(document.querySelector(
-      "form[action*='quiz_attempt'], form[action*='quiz_start_frame'], " +
-      "form[action*='survey_attempt'], form[action*='survey_take'], " +
-      "form[action*='survey_start'], #QuizAttemptForm, #SurveyAttemptForm, " +
-      "d2l-quiz-attempt, d2l-survey-attempt"
-    ));
-  }
+  // Defensive fallback for assessments opened in an embedded or SPA view.
+  const ASSESSMENT_SELECTOR =
+    "form[action*='quiz_attempt'], form[action*='quiz_start_frame'], " +
+    "form[action*='survey_attempt'], form[action*='survey_take'], " +
+    "form[action*='survey_start'], #QuizAttemptForm, #SurveyAttemptForm, " +
+    "d2l-quiz-attempt, d2l-survey-attempt";
 
   // Some older Brightspace components use primitive colors within nested
   // shadow roots. A document stylesheet cannot reach those component parts.
@@ -209,49 +206,174 @@
     :host(d2l-labs-navigation-link-image.d2l-navigation-s-logo):host-context(html[data-uw-learn-theme]) img {
       filter: invert(1) !important;
     }
+    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) :is(.outer-circle, .slice path[fill="#fff" i]) {
+      fill: var(--uw-floating) !important;
+    }
+    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) .inner-circle {
+      stroke: var(--uw-link) !important;
+    }
+    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) .slice path[fill="#e6eaf0" i] {
+      fill: var(--uw-border) !important;
+    }
   `;
 
   function createShadowCompatibility(win) {
+    const document = win.document;
     const sheet = new win.CSSStyleSheet();
     sheet.replaceSync(SHADOW_RULES);
-    const patched = new Set();
-    let lastScan = 0;
+    const observers = new Map();
+    const pendingHosts = new Set();
+    const watchedDefinitions = new Set();
+    let frame = null;
+    let probeUntil = 0;
+    let lastReconcile = 0;
+    let disposed = false;
 
-    function scan(force = false) {
-      if (!force && Date.now() - lastScan < 1500) return;
-      lastScan = Date.now();
-      const current = new Set();
-      function visit(tree) {
-        for (const element of tree.querySelectorAll("*")) {
-          const shadow = element.shadowRoot;
-          if (!shadow) continue;
-          if (element.localName.startsWith("d2l-")) {
-            if (!shadow.adoptedStyleSheets.includes(sheet)) {
-              shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
-            }
-            current.add(shadow);
+    function applySheet(shadow) {
+      if (shadow.host?.localName.startsWith("d2l-") && !shadow.adoptedStyleSheets.includes(sheet)) {
+        shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
+      }
+    }
+
+    function inspect(host) {
+      const shadow = host.shadowRoot;
+      if (shadow) {
+        pendingHosts.delete(host);
+        observe(shadow);
+      } else if (host.localName.includes("-") && !pendingHosts.has(host)) {
+        pendingHosts.add(host);
+        watchDefinition(host.localName);
+        startProbe();
+      }
+    }
+
+    function discover(tree, visited = new Set()) {
+      if (visited.has(tree)) return;
+      if (tree.nodeType === 1) {
+        visited.add(tree);
+        inspect(tree);
+      }
+      for (const element of tree.querySelectorAll("*")) {
+        if (visited.has(element)) continue;
+        visited.add(element);
+        inspect(element);
+      }
+    }
+
+    function checkPending() {
+      for (const host of pendingHosts) {
+        if (!host.isConnected || host.ownerDocument !== document) pendingHosts.delete(host);
+        else if (host.shadowRoot) inspect(host);
+      }
+    }
+
+    function watchDefinition(name) {
+      if (watchedDefinitions.has(name)) return;
+      watchedDefinitions.add(name);
+      requestDefinition(name);
+    }
+
+    function requestDefinition(name) {
+      document.dispatchEvent(new win.CustomEvent("uw-eclipse:watch-definition", { detail: name }));
+    }
+
+    function onDefinitionReady(event) {
+      if (watchedDefinitions.has(event.detail)) {
+        checkPending();
+        startProbe();
+      }
+    }
+
+    function onBridgeReady() {
+      for (const name of watchedDefinitions) requestDefinition(name);
+    }
+
+    // Attaching a shadow root to an existing host does not create a mutation
+    // in its parent tree. Probe newly seen hosts during hydration, then use
+    // a lightweight check of only the remaining candidates.
+    function startProbe() {
+      if (!pendingHosts.size || document.hidden) return;
+      probeUntil = win.performance.now() + 750;
+      if (frame !== null) return;
+      frame = win.requestAnimationFrame(function probe() {
+        checkPending();
+        frame = null;
+        if (!document.hidden && pendingHosts.size && win.performance.now() < probeUntil) {
+          frame = win.requestAnimationFrame(probe);
+        }
+      });
+    }
+
+    function removeRoot(tree, observer) {
+      observer.disconnect();
+      if (tree.host && tree.adoptedStyleSheets.includes(sheet)) {
+        tree.adoptedStyleSheets = tree.adoptedStyleSheets.filter(item => item !== sheet);
+      }
+      observers.delete(tree);
+    }
+
+    function prune() {
+      for (const [tree, observer] of observers) {
+        if (tree.host && (!tree.host.isConnected || tree.host.ownerDocument !== document)) {
+          removeRoot(tree, observer);
+        }
+      }
+      checkPending();
+    }
+
+    function observe(tree) {
+      applySheet(tree);
+      if (observers.has(tree)) return;
+      const observer = new win.MutationObserver(records => {
+        if (disposed) return;
+        applySheet(tree);
+        const visited = new Set();
+        let removedElements = false;
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node.nodeType === 1 && node.isConnected && node.ownerDocument === document) discover(node, visited);
           }
-          visit(shadow);
+          removedElements ||= Array.from(record.removedNodes).some(node => node.nodeType === 1);
         }
+        if (removedElements) prune();
+      });
+      observers.set(tree, observer);
+      observer.observe(tree, { childList: true, subtree: true });
+      discover(tree);
+    }
+
+    // Reconcile infrequently to cover unusual hosts, replaced component
+    // stylesheets and open shadow roots that appeared without notification.
+    function reconcile() {
+      lastReconcile = win.performance.now();
+      prune();
+      for (const tree of Array.from(observers.keys())) {
+        applySheet(tree);
+        discover(tree);
       }
-      visit(win.document);
-      for (const shadow of patched) {
-        if (!current.has(shadow)) {
-          shadow.adoptedStyleSheets = shadow.adoptedStyleSheets.filter(item => item !== sheet);
-          patched.delete(shadow);
-        }
-      }
-      for (const shadow of current) patched.add(shadow);
+    }
+
+    function maintain() {
+      checkPending();
+      for (const tree of observers.keys()) applySheet(tree);
+      if (win.performance.now() - lastReconcile >= 10000) reconcile();
     }
 
     function dispose() {
-      for (const shadow of patched) {
-        shadow.adoptedStyleSheets = shadow.adoptedStyleSheets.filter(item => item !== sheet);
-      }
-      patched.clear();
+      disposed = true;
+      if (frame !== null) win.cancelAnimationFrame(frame);
+      document.removeEventListener("uw-eclipse:definition-ready", onDefinitionReady);
+      document.removeEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+      for (const [tree, observer] of observers) removeRoot(tree, observer);
+      pendingHosts.clear();
+      watchedDefinitions.clear();
     }
 
-    return { scan, dispose };
+    document.addEventListener("uw-eclipse:definition-ready", onDefinitionReady);
+    document.addEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+    observe(document);
+    lastReconcile = win.performance.now();
+    return { reconcile, maintain, dispose };
   }
 
   function createController(win = window) {
@@ -265,6 +387,7 @@
     let timer = null;
     let disposed = false;
     let lastPolicy = null;
+    let assessmentPresent = false;
     let shadowCompatibility = null;
 
     function restore() {
@@ -284,16 +407,18 @@
 
       if (root !== document.documentElement) {
         restore();
+        shadowCompatibility?.dispose();
+        shadowCompatibility = null;
         rootObserver?.disconnect();
         root = document.documentElement;
-        rootObserver = new MutationObserver(update);
+        rootObserver = new win.MutationObserver(update);
         rootObserver.observe(root, { attributes: true, attributeFilter: [NATIVE_ATTRIBUTE] });
-        documentObserver?.disconnect();
       }
 
       const policy = framePolicy(win);
-      const active = policy !== "outside" && policy !== "excluded" &&
-        !hasActiveAssessment(document);
+      const eligible = policy !== "outside" && policy !== "excluded";
+      assessmentPresent = eligible && Boolean(document.querySelector(ASSESSMENT_SELECTOR));
+      const active = eligible && !assessmentPresent;
       lastPolicy = active ? policy : policy === "outside" ? "outside" : "excluded";
 
       if (theme === "site" || !active) {
@@ -305,39 +430,73 @@
 
       if (policy === "editor") {
         // Only the editing surface is styled; the content HTML is unmodified.
+        if (ownsNative || shadowCompatibility) {
+          shadowCompatibility?.dispose();
+          shadowCompatibility = null;
+          restore();
+        }
         if (root.getAttribute(EDITOR_ATTRIBUTE) !== theme) root.setAttribute(EDITOR_ATTRIBUTE, theme);
         return;
       }
 
+      if (root.hasAttribute(EDITOR_ATTRIBUTE)) root.removeAttribute(EDITOR_ATTRIBUTE);
       const currentNative = root.getAttribute(NATIVE_ATTRIBUTE);
       if (!ownsNative || currentNative !== "dark") originalNative = currentNative;
       ownsNative = true;
       if (currentNative !== "dark") root.setAttribute(NATIVE_ATTRIBUTE, "dark");
       if (root.getAttribute(THEME_ATTRIBUTE) !== theme) root.setAttribute(THEME_ATTRIBUTE, theme);
       shadowCompatibility ??= createShadowCompatibility(win);
-      shadowCompatibility.scan();
     }
 
     function setTheme(value) {
+      if (disposed) return;
       theme = normalizeTheme(value);
+      if (theme === "site") {
+        if (timer !== null) win.clearInterval(timer);
+        timer = null;
+      } else if (timer === null) {
+        // Only active dark preferences need a periodic route/shadow fallback.
+        timer = win.setInterval(refreshOnVisible, 750);
+      }
       update();
     }
 
     function refreshOnVisible() {
-      if (!document.hidden) update();
+      if (!document.hidden) {
+        update();
+        shadowCompatibility?.maintain();
+      }
     }
 
     function refreshRendered() {
       update();
-      shadowCompatibility?.scan(true);
+      shadowCompatibility?.reconcile();
+    }
+
+    function onDocumentChanges(records) {
+      if (root !== document.documentElement) {
+        update();
+        return;
+      }
+      if (theme === "site" || lastPolicy === "outside" || (lastPolicy === "excluded" && !assessmentPresent)) return;
+      // Catch embedded assessment forms before the next paint, including
+      // forms whose action or id changes, while ordinary DOM updates go
+      // straight to the shadow compatibility observer.
+      const changedAssessment = records.some(record => {
+        if (record.type === "attributes") return assessmentPresent || record.target.matches(ASSESSMENT_SELECTOR);
+        if (assessmentPresent && record.removedNodes.length) return true;
+        return Array.from(record.addedNodes).some(node => node.nodeType === 1 &&
+          (node.matches(ASSESSMENT_SELECTOR) || node.querySelector(ASSESSMENT_SELECTOR)));
+      });
+      if (changedAssessment) update();
     }
 
     // Full document loads run at document_start. Same-document navigation,
     // delayed frames and script-driven route changes are also covered.
-    if (!document.documentElement) {
-      documentObserver = new MutationObserver(update);
-      documentObserver.observe(document, { childList: true });
-    }
+    documentObserver = new win.MutationObserver(onDocumentChanges);
+    documentObserver.observe(document, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["id", "action"]
+    });
     document.addEventListener("DOMContentLoaded", refreshRendered);
     win.addEventListener("load", refreshRendered);
     document.addEventListener("visibilitychange", refreshOnVisible);
@@ -345,7 +504,6 @@
     win.addEventListener("popstate", update);
     win.addEventListener("hashchange", update);
     win.navigation?.addEventListener("currententrychange", update);
-    timer = win.setInterval(refreshOnVisible, 750);
 
     function dispose() {
       disposed = true;

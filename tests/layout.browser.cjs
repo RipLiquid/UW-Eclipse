@@ -8,6 +8,7 @@ const { chromium } = require(process.argv[2] || "playwright-core");
 const root = path.resolve(__dirname, "..");
 const css = fs.readFileSync(path.join(root, "theme.css"), "utf8");
 const core = fs.readFileSync(path.join(root, "theme-core.js"), "utf8");
+const definitions = fs.readFileSync(path.join(root, "component-definitions.js"), "utf8");
 const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
   .d2l-grid-container { padding: 16px 0; }
@@ -18,6 +19,7 @@ const fixture = `<!doctype html><html><head><style>
   .d2l-fileviewer > div { background: #fff; border: 1px solid #cdd5dc; width: 350px; padding: 20px; }
   .d2l-button { background: #e3e9f1; border: 0; padding: 10px; }
   .d2l-page-collapsepane-content, .d2l-page-collapsepane-content-inner { background: #fff; }
+  .d2l-twopanelselector-side-bg.d2l-twopanelselector-side-sep { width: 320px; height: 100px; color: #e3e9f1; border-right: 1px solid currentColor; }
   .vui-selected { background: #e3e9f1; }
   .d2l-datalist-item { border-top: 1px solid #cdd5dc; }
   .d2l-datalist-no-padding > li:first-child { border-top-color: transparent; }
@@ -37,6 +39,7 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-page-collapsepane-content"><div class="d2l-page-collapsepane-content-inner">
     <ul><li class="d2l-datalist-item vui-selected">Selected</li></ul>
   </div></div>
+  <div class="d2l-twopanelselector-side-bg d2l-twopanelselector-side-sep d2l-responsive-collapse-layout"></div>
   <div class="d2l-widget"><ul class="d2l-datalist-no-padding">
     <li class="d2l-datalist-item">First announcement</li><li class="d2l-datalist-item">Second announcement</li>
   </ul></div>
@@ -88,6 +91,7 @@ async function snapshot(page) {
       selected: bg(".vui-selected"), empty: getComputedStyle(host.shadowRoot.querySelector(".state-container")).backgroundColor,
       emptyBorder: getComputedStyle(host).borderTopColor,
       firstDivider: getComputedStyle(document.querySelector(".d2l-widget li:first-child")).borderTopColor,
+      sidebarDivider: getComputedStyle(document.querySelector(".d2l-twopanelselector-side-bg")).borderRightColor,
       rubricHeader: rubricStyle(rubric, "th").backgroundColor,
       rubricCriterion: rubricStyle(rubric, ".criteria").backgroundColor,
       rubricScore: rubricStyle(rubric, ".out-of").backgroundColor,
@@ -97,7 +101,7 @@ async function snapshot(page) {
       overallUnselectedBorder: rubricStyle(overall, ".overall-level:not([data-achieved])").borderTopColor,
       rubricTotalBorder: rubricStyle(total, ".out-of-container").borderTopColor,
       rubricDivider: rubricStyle(assessment, ".compact-divider").borderBottomColor,
-      dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture"].map(selector => {
+      dimensions: [".d2l-table", ".d2l-fileviewer > div", "#d2l_fileviewer_fixture", ".d2l-twopanelselector-side-bg"].map(selector => {
         const { width, height } = document.querySelector(selector).getBoundingClientRect();
         return [width, height];
       })
@@ -150,6 +154,143 @@ async function testPopup(browser) {
   await page.close();
 }
 
+async function testDynamicRendering(browser) {
+  const page = await browser.newPage();
+  await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({
+    contentType: "text/html", body: `<!doctype html><html><head><style>${css}</style></head><body></body></html>`
+  }));
+  await page.addInitScript({ content: definitions });
+  await page.goto("https://learn.uwaterloo.ca/d2l/home");
+
+  // The real extension runs in an isolated JavaScript world while LEARN's
+  // custom elements are defined and rendered by scripts in the page world.
+  const session = await page.context().newCDPSession(page);
+  const { frameTree } = await session.send("Page.getFrameTree");
+  const { executionContextId } = await session.send("Page.createIsolatedWorld", {
+    frameId: frameTree.frame.id, worldName: "uw-eclipse-test"
+  });
+  async function extensionEvaluate(expression) {
+    const result = await session.send("Runtime.evaluate", { expression, contextId: executionContextId, returnByValue: true });
+    assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.text);
+    return result.result.value;
+  }
+  await extensionEvaluate(core + "\nwindow.controller = UWLearnDarkCore.createController(); controller.setTheme('github');");
+
+  await page.evaluate(() => {
+    window.nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    window.cardStyle = '<style>.d2l-card-container{background:white}</style><div class="d2l-card-container">Course</div>';
+    customElements.define("d2l-card", class extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = cardStyle; }
+    });
+    customElements.define("d2l-deferred-card", class extends HTMLElement {});
+    window.cardColor = host => getComputedStyle(host.shadowRoot.querySelector(".d2l-card-container")).backgroundColor;
+  });
+
+  const result = await page.evaluate(async () => {
+    const times = [];
+    for (const delay of [100, 400, 100]) {
+      await new Promise(resolve => setTimeout(resolve, delay));
+      const card = document.createElement("d2l-card");
+      const start = performance.now();
+      document.body.append(card);
+      await nextFrame();
+      times.push({ color: cardColor(card), milliseconds: Math.round(performance.now() - start) });
+    }
+
+    const wrapper = document.createElement("test-wrapper");
+    wrapper.attachShadow({ mode: "open" });
+    document.body.append(wrapper);
+    await nextFrame();
+    const nested = document.createElement("d2l-card");
+    wrapper.shadowRoot.append(nested);
+    await nextFrame();
+    const nestedColor = cardColor(nested);
+
+    const upgrade = document.createElement("d2l-upgrade-card");
+    document.body.append(upgrade);
+    await nextFrame();
+    // Upgrade after the short animation-frame probe has ended.
+    await new Promise(resolve => setTimeout(resolve, 850));
+    customElements.define("d2l-upgrade-card", class extends HTMLElement {
+      constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = cardStyle; }
+    });
+    await nextFrame();
+    const upgradedColor = cardColor(upgrade);
+
+    const deferred = document.createElement("d2l-deferred-card");
+    document.body.append(deferred);
+    await nextFrame();
+    await new Promise(resolve => setTimeout(resolve, 80));
+    deferred.attachShadow({ mode: "open" }).innerHTML = cardStyle;
+    await nextFrame();
+    const deferredColor = cardColor(deferred);
+
+    const spinner = document.createElement("d2l-loading-spinner");
+    spinner.attachShadow({ mode: "open" }).innerHTML = `
+      <style>.outer-circle{fill:white}.inner-circle{stroke:#006fbf}</style>
+      <svg><circle class="outer-circle"/><circle class="inner-circle"/>
+      <g class="slice"><path fill="#FFF"/><path fill="#E6EAF0"/></g></svg>`;
+    document.body.append(spinner);
+    await nextFrame();
+    const spinnerColors = Array.from(spinner.shadowRoot.querySelectorAll("circle,path"), (element, index) =>
+      index === 1 ? getComputedStyle(element).stroke : getComputedStyle(element).fill);
+
+    nested.remove();
+    await nextFrame();
+    const detachedSheets = nested.shadowRoot.adoptedStyleSheets.length;
+    wrapper.shadowRoot.append(nested);
+    await nextFrame();
+    const reattachedColor = cardColor(nested);
+    return { times, nestedColor, upgradedColor, deferredColor, spinnerColors, detachedSheets, reattachedColor };
+  });
+  const dark = "rgb(22, 27, 34)";
+  for (const sample of result.times) assert.equal(sample.color, dark, "Late course card must be dark on its first animation frame");
+  for (const state of ["nestedColor", "upgradedColor", "deferredColor", "reattachedColor"]) {
+    assert.equal(result[state], dark, state);
+  }
+  assert.deepEqual(result.spinnerColors, ["rgb(28, 33, 40)", "rgb(88, 166, 255)", "rgb(28, 33, 40)", "rgb(48, 54, 61)"]);
+  assert.equal(result.detachedSheets, 0);
+  console.log(`Late course cards styled by first frame in ${result.times.map(sample => sample.milliseconds).join(", ")} ms`);
+  console.log("Nested, upgraded, deferred and reattached roots plus dark spinner passed");
+
+  await extensionEvaluate("controller.setTheme('oled')");
+  assert.equal(await page.evaluate(() => cardColor(document.querySelector("d2l-card"))), "rgb(16, 16, 16)");
+  const assessment = await page.evaluate(async () => {
+    const card = document.querySelector("d2l-card");
+    const form = document.createElement("form");
+    document.body.append(form);
+    form.id = "QuizAttemptForm";
+    await nextFrame();
+    const excluded = !document.documentElement.hasAttribute("data-uw-learn-theme") && cardColor(card) === "rgb(255, 255, 255)";
+    form.remove();
+    await nextFrame();
+    const resumed = document.documentElement.getAttribute("data-uw-learn-theme") === "oled" && cardColor(card) === "rgb(16, 16, 16)";
+    history.pushState({}, "", "/d2l/lms/quizzing/user/quiz_summary.d2l?qi=1");
+    await nextFrame();
+    const routeExcluded = !document.documentElement.hasAttribute("data-uw-learn-theme");
+    history.pushState({}, "", "/d2l/home");
+    await nextFrame();
+    const routeResumed = document.documentElement.getAttribute("data-uw-learn-theme") === "oled";
+    return { excluded, resumed, routeExcluded, routeResumed };
+  });
+  assert.deepEqual(assessment, { excluded: true, resumed: true, routeExcluded: true, routeResumed: true });
+
+  await extensionEvaluate("controller.setTheme('site')");
+  assert.equal(await page.evaluate(() => cardColor(document.querySelector("d2l-card"))), "rgb(255, 255, 255)");
+  assert.equal(await page.evaluate(() => document.documentElement.hasAttribute("data-color-mode")), false);
+  await page.evaluate(async () => {
+    document.body.append(document.createElement("d2l-card"));
+    await nextFrame();
+  });
+  assert.equal(await page.evaluate(() => cardColor(Array.from(document.querySelectorAll("d2l-card")).at(-1))), "rgb(255, 255, 255)");
+  await extensionEvaluate("controller.setTheme('github')");
+  assert.equal(await page.evaluate(() => cardColor(Array.from(document.querySelectorAll("d2l-card")).at(-1))), dark);
+  await extensionEvaluate("controller.dispose()");
+  assert.equal(await page.evaluate(() => cardColor(document.querySelector("d2l-card"))), "rgb(255, 255, 255)");
+  console.log("Palette switching, dynamic assessment exclusion, navigation restoration and observer disposal passed");
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", headless: true });
   try {
@@ -182,6 +323,7 @@ async function testPopup(browser) {
       assert.equal(actual.empty, base);
       assert.equal(actual.emptyBorder, border);
       assert.equal(actual.firstDivider, "rgba(0, 0, 0, 0)");
+      assert.equal(actual.sidebarDivider, "rgba(0, 0, 0, 0)");
       assert.equal(actual.rubricHeader, surface);
       assert.equal(actual.rubricCriterion, surface);
       assert.equal(actual.rubricScore, base);
@@ -198,6 +340,7 @@ async function testPopup(browser) {
     assert.deepEqual(await snapshot(page), original);
     console.log("Site default restoration passed");
     await testPopup(browser);
+    await testDynamicRendering(browser);
   } finally {
     await browser.close();
   }
