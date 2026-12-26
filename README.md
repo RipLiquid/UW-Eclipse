@@ -4,7 +4,7 @@
 
 A native-feeling dark mode extension for University of Waterloo LEARN (Brightspace), built for a more comfortable browsing experience.
 
-[Website](https://ripliquid.github.io/UW-Eclipse/) · [Chrome Web Store](https://chromewebstore.google.com/detail/uw-eclipse/nbhmjlgidjbcmlnbieoafhjnaebioeoh) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
+[Website](https://ripliquid.github.io/UW-Eclipse/) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
 
 ## Preview
 
@@ -23,7 +23,7 @@ Demonstration course with synthetic content.
 
 ## Installation
 
-Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/uw-eclipse/nbhmjlgidjbcmlnbieoafhjnaebioeoh) when available, or load the source locally in Chrome or Edge.
+Load the extension from source in Chrome or Edge.
 
 1. Open `chrome://extensions` or `edge://extensions` and enable Developer mode.
 2. Select **Load unpacked** and choose the folder containing `manifest.json`.
