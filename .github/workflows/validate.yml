@@ -29,6 +29,7 @@ jobs:
       - run: npm test
       - run: npm run test:browser
       - run: npm run test:extension
+      - run: npm run test:site
       - run: npm run package
       - uses: actions/upload-artifact@v4
         with:

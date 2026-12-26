@@ -10,6 +10,8 @@ A native-feeling dark mode extension for University of Waterloo's LEARN, with tw
 
 The preview applies on Waterloo LEARN pages automatically and stores only your appearance preferences in browser-local storage. No account data, grades, messages or course content are collected or transmitted. Read the [privacy policy](PRIVACY.md).
 
+[Official UW Eclipse website](https://ripliquid.github.io/UW-Eclipse/) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
+
 ## Preview
 
 | GitHub Dark | OLED Dark |

@@ -23,6 +23,8 @@ Your appearance preferences are stored locally. UW Eclipse does not transmit cou
 
 UW Eclipse is an independently developed extension for Waterloo LEARN.
 
+If UW Eclipse makes your study experience better, consider starring the project on GitHub to support its development: https://github.com/RipLiquid/UW-Eclipse
+
 ## Privacy practices draft
 
 - Single purpose: change the visual appearance of Waterloo LEARN and manage the user's appearance settings.
