@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { chromium } = require(process.argv[2] || "playwright-core");
+const { chromium, firefox } = require(process.argv[2] || "playwright-core");
 const axeScript = process.argv[3];
 
 const root = path.resolve(__dirname, "..");
@@ -215,6 +215,7 @@ async function testPopup(browser) {
   });
   await page.addInitScript(() => {
     const listeners = [];
+    window.chrome ??= {};
     window.chrome.storage = {
       local: {
         async get(defaults) {
@@ -239,6 +240,9 @@ async function testPopup(browser) {
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.waitForFunction(() => document.querySelector("header img")?.naturalWidth === 48);
   await auditPopup(page, "manual");
+  await page.locator("#customization summary").click();
+  await auditPopup(page, "theme customization");
+  await page.locator("#customization summary").click();
   assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
@@ -310,6 +314,7 @@ async function testAutomaticAppearance(browser) {
   // Simulate extension storage across tabs using same-origin storage events.
   const mockStorage = () => {
     const listeners = [];
+    window.chrome ??= {};
     const legacy = "mode";
     const key = "appearance";
     window.chrome.storage = {
@@ -394,17 +399,29 @@ async function testDynamicRendering(browser) {
 
   // The real extension runs in an isolated JavaScript world while LEARN's
   // custom elements are defined and rendered by scripts in the page world.
-  const session = await page.context().newCDPSession(page);
-  const { frameTree } = await session.send("Page.getFrameTree");
-  const { executionContextId } = await session.send("Page.createIsolatedWorld", {
-    frameId: frameTree.frame.id, worldName: "uw-eclipse-test"
-  });
+  const session = browser.browserType().name() === "chromium" ? await page.context().newCDPSession(page) : null;
+  let executionContextId;
+  if (session) {
+    const { frameTree } = await session.send("Page.getFrameTree");
+    ({ executionContextId } = await session.send("Page.createIsolatedWorld", {
+      frameId: frameTree.frame.id, worldName: "uw-eclipse-test"
+    }));
+  }
   async function extensionEvaluate(expression) {
+    if (!session) return page.evaluate(expression);
     const result = await session.send("Runtime.evaluate", { expression, contextId: executionContextId, returnByValue: true });
     assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.text);
     return result.result.value;
   }
   await extensionEvaluate(core + "\nwindow.controller = UWLearnDarkCore.createController(); controller.setTheme('github');");
+
+  await extensionEvaluate(`window.assessmentQueries = 0; const nativeQuery = document.querySelector.bind(document);
+    document.querySelector = selector => { if (selector.includes('quiz_attempt')) assessmentQueries++; return nativeQuery(selector); };`);
+  await page.waitForTimeout(100);
+  await extensionEvaluate("assessmentQueries = 0");
+  await page.waitForTimeout(1800);
+  assert.equal(await extensionEvaluate("assessmentQueries"), 0, "Idle top-level theme must not rescan assessment markers");
+  console.log("No repeated assessment selector scans during 1.8 seconds of idle time");
 
   await page.evaluate(() => {
     window.nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -553,7 +570,10 @@ async function testDynamicRendering(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.CI ? "chromium" : "chrome", headless: true });
+  const target = process.argv[4] || process.env.UW_ECLIPSE_BROWSER || (process.env.CI ? "chromium" : "chrome");
+  const browser = target === "firefox" ? await firefox.launch({ headless: true })
+    : await chromium.launch({ channel: target, headless: true });
+  console.log(`Testing ${target}`);
   try {
     const page = await browser.newPage();
     await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({ contentType: "text/html", body: fixture }));

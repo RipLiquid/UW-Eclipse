@@ -13,11 +13,11 @@
 
 UW Eclipse brings a modern dark mode to University of Waterloo LEARN, designed around the familiar course interface.
 
-Choose GitHub Dark for cool charcoal surfaces and blue accents, or OLED Dark for a true-black background. Switch manually, follow your system appearance, or set a daily dark-mode schedule using your local time.
+Choose GitHub Dark for cool charcoal surfaces or OLED Dark for a true-black background. Pick a preset accent or enter your own colour, increase interface contrast, and switch manually, follow your system appearance, or set a daily dark-mode schedule using your local time.
 
 The extension styles supported LEARN interface components as they render, including menus, course content, calendars, tables, and other common student tools. It also improves keyboard focus visibility and respects high-contrast preferences.
 
-You can restore LEARN's original appearance at any time. Active quiz and survey workflows and self-registration use the original site appearance. Course documents and external tools retain their own styling.
+You can restore LEARN's original appearance at any time. Active quiz and survey workflows and self-registration use the original site appearance. Embedded materials can optionally be dimmed or displayed in a dark reading mode for supported HTML. External tools retain their own styling.
 
 Your appearance preferences are stored locally. UW Eclipse does not transmit course or account data and includes a direct link to report issues.
 
@@ -28,8 +28,8 @@ If UW Eclipse makes your study experience better, consider starring the project 
 ## Privacy practices draft
 
 - Single purpose: change the visual appearance of Waterloo LEARN and manage the user's appearance settings.
-- Storage justification: retain theme, switching and time preferences on the device.
-- Host access justification: apply theme styles and handle newly rendered elements only on supported LEARN interface pages.
+- Storage justification: retain theme, customization, switching and time preferences on the device.
+- Host access justification: apply theme styles and handle newly rendered elements on supported LEARN interfaces and eligible embedded HTML course files.
 - Remote code: none.
 - Data collection: no user data collected or transmitted by the extension. Preference storage is local.
 - Review the dashboard disclosures against PRIVACY.md and the final package before submitting.

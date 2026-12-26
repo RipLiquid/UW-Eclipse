@@ -37,7 +37,7 @@
       <label class="theme-option">
         <input type="radio" name="mode" value="github">
         <span class="swatch github" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>GitHub Dark</strong><small>Cool charcoal and blue · Default</small></span>
+        <span><strong>GitHub Dark</strong><small>Cool charcoal · Default</small></span>
       </label>
       <label class="theme-option">
         <input type="radio" name="mode" value="oled">
@@ -50,6 +50,39 @@
         <span><strong>Site default</strong><small>Restore LEARN's appearance</small></span>
       </label>
     </fieldset>
+    <details class="customization" id="customization">
+      <summary><span>Customize theme</span><span class="accent-indicator" aria-hidden="true"></span></summary>
+      <div class="customization-body">
+        <fieldset>
+          <legend>Accent colour</legend>
+          <div class="accent-presets" id="accent-presets"></div>
+          <div class="custom-accent">
+            <label for="accent-picker">Custom colour</label>
+            <div class="accent-inputs">
+              <input type="color" id="accent-picker" value="#58a6ff" aria-label="Choose custom accent colour">
+              <input type="text" id="accent-hex" value="#58a6ff" maxlength="7" spellcheck="false" aria-label="Hex accent colour" aria-describedby="accent-feedback">
+              <button type="button" id="apply-accent" disabled>Apply</button>
+            </div>
+            <p id="accent-feedback" aria-live="polite">Colours adjust for readable contrast.</p>
+          </div>
+        </fieldset>
+        <div class="accent-preview" aria-label="Theme preview">
+          <span>Sample course link</span><span class="preview-button">Action</span>
+          <div class="preview-selection">Selected topic</div>
+        </div>
+        <label class="contrast-option"><span><strong>Higher contrast</strong><small>Stronger borders and brighter text</small></span><input type="checkbox" id="high-contrast"></label>
+        <fieldset class="material-options" aria-describedby="materials-description">
+          <legend>Course materials</legend>
+          <div class="material-choices">
+            <label><input type="radio" name="materials" value="original" aria-label="Original appearance"><span>Original</span></label>
+            <label><input type="radio" name="materials" value="dim"><span>Reduce glare</span></label>
+            <label><input type="radio" name="materials" value="reader"><span>Dark reading</span></label>
+          </div>
+          <p id="materials-description">Keep embedded documents as authored.</p>
+        </fieldset>
+        <button class="reset-theme" type="button" id="reset-customization">Reset customization</button>
+      </div>
+    </details>
     <p class="message" role="status" id="message">Loading preferences…</p>
   </main>
   <footer>
@@ -57,7 +90,7 @@
       <a href="https://learn.uwaterloo.ca/d2l/home" target="_blank" rel="noopener noreferrer">Open LEARN <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/RipLiquid/UW-Eclipse/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
     </nav>
-    <span class="version">Version 2.5.0</span>
+    <span class="version">Version 3.0.0</span>
   </footer>
 </body>
 </html>

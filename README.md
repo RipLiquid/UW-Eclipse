@@ -17,6 +17,7 @@ Demonstration course with synthetic content.
 ## Features
 
 - GitHub-inspired dark mode and true-black OLED dark mode.
+- Custom accent colours, higher contrast, and optional reading modes for embedded course materials.
 - Manual, system-based and scheduled appearance switching.
 - Consistent styling across LEARN with original appearance retained for active quizzes, surveys and self-registration.
 - Appearance preferences stored locally. No personal or course data collected. See the [privacy policy](PRIVACY.md).
@@ -28,6 +29,8 @@ Load the extension from source in Chrome or Edge.
 1. Open `chrome://extensions` or `edge://extensions` and enable Developer mode.
 2. Select **Load unpacked** and choose the folder containing `manifest.json`.
 3. Refresh LEARN and choose your theme from the UW Eclipse toolbar icon.
+
+Firefox 142+ is supported through a [temporary add-on installation](docs/development/README.md#firefox).
 
 ## Development
 
