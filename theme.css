@@ -676,6 +676,23 @@ html[data-uw-learn-theme] :is(
   color: var(--uw-text) !important;
 }
 
+/* Legacy resizable dialogs (including session-expiration) use light inset
+   borders and frame chrome independently of their themed content. */
+html[data-uw-learn-theme] :is(.ddial_o2, .d2l-dialog) :is(
+  .ddial_i, .ddial_t, .ddial_h, .ddial_c, iframe
+) {
+  border-color: var(--uw-border) !important;
+  box-shadow: none !important;
+}
+
+html[data-uw-learn-theme] :is(.ddial_o2, .d2l-dialog) :is(.ddial_i, .ddial_t, .ddial_h, .ddial_c) {
+  background-image: none !important;
+}
+
+html[data-uw-learn-theme] .ddial_o2 .d2l-dialog-close {
+  color: var(--uw-subtle) !important;
+}
+
 html[data-uw-learn-theme] .ddial_o2 .d2l-dialog-close span:not(.d2l-offscreen) {
   filter: invert(1);
 }

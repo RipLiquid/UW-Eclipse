@@ -1,0 +1,16 @@
+{
+  "name": "uw-eclipse",
+  "version": "2.5.0",
+  "private": true,
+  "description": "Development and release tooling for UW Eclipse",
+  "scripts": {
+    "test": "node --test tests/theme.test.cjs tests/appearance.test.cjs",
+    "test:browser": "node tests/layout.browser.cjs playwright-core node_modules/axe-core/axe.min.js",
+    "test:extension": "node tests/extension.browser.cjs",
+    "package": "python scripts/package.py"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1"
+  }
+}

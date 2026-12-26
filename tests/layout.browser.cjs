@@ -14,6 +14,8 @@ const content = fs.readFileSync(path.join(root, "theme.js"), "utf8");
 const definitions = fs.readFileSync(path.join(root, "component-definitions.js"), "utf8");
 const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
+  .ddial_i, .ddial_c, .ddial_c iframe { border: 2px inset #e3e9f1; box-shadow: inset 0 0 0 1px white; }
+  .ddial_c { background-image: linear-gradient(white, transparent); }
   .d2l-grid-container { padding: 16px 0; }
   .d2l-navigation-s-notification .d2l-datalist-container { background: linear-gradient(to bottom, #f9fbff, transparent); }
   .d2l-input { border: 1px solid #cdd5dc; }
@@ -36,6 +38,7 @@ const fixture = `<!doctype html><html><head><style>
   <label>Search <input id="accessible-search" class="d2l-input" placeholder="Search"></label>
   <div class="d2l-htmlblock">Course <a id="accessible-link" href="#course">information</a></div>
   <d2l-input-text></d2l-input-text>
+  <div class="ddial_o2"><div class="ddial_i"><div class="ddial_c" role="dialog" aria-label="Session expired"><h2>You have been away</h2><a href="#login" target="_blank">Login in a new window</a><iframe title="Session dialog" src="about:blank"></iframe></div></div></div>
   <div class="d2l-navigation-s-notification"><div class="d2l-datalist-container">No items found.</div></div>
   <div class="d2l-grid-container">
     <table class="d2l-table d2l-grid"><tbody>
@@ -103,6 +106,10 @@ async function snapshot(page) {
     const assessment = document.querySelector("d2l-rubric-assessment").shadowRoot;
     const rubricStyle = (shadow, selector) => getComputedStyle(shadow.querySelector(selector));
     return {
+      dialogChrome: [".ddial_i", ".ddial_c", ".ddial_c iframe"].map(selector => {
+        const style = getComputedStyle(document.querySelector(selector));
+        return [style.borderTopColor, style.boxShadow, style.backgroundImage];
+      }),
       messageGradient: getComputedStyle(document.querySelector(".d2l-navigation-s-notification .d2l-datalist-container")).backgroundImage,
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
       header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
@@ -546,7 +553,7 @@ async function testDynamicRendering(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch({ channel: process.env.CI ? "chromium" : "chrome", headless: true });
   try {
     const page = await browser.newPage();
     await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({ contentType: "text/html", body: fixture }));
@@ -563,6 +570,7 @@ async function testDynamicRendering(browser) {
       await checkPaletteContrast(page);
       await checkInteractiveStyles(page);
       const actual = await snapshot(page);
+      assert.deepEqual(actual.dialogChrome, Array(3).fill([border, "none", "none"]));
       assert.equal(actual.messageGradient, "none");
       assert.equal(actual.page, base);
       assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");
