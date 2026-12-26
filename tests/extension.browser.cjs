@@ -26,7 +26,7 @@ const demo = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>
 *{box-sizing:border-box}body{margin:0;background:white;color:#202122;font:17px "Segoe UI",Arial,sans-serif}
 a{color:#006fbf;text-decoration:none}.menu-bar{border-bottom:1px solid #d0d5dc}
 .course-bar{height:76px;display:flex;align-items:center;gap:20px;max-width:1152px;margin:auto;padding:0 20px}
-.brand{font-size:24px;font-weight:700;letter-spacing:-.6px;line-height:1.05;white-space:nowrap}
+.brand{font-size:24px;font-weight:700;letter-spacing:-.6px;line-height:.95;white-space:nowrap;text-align:center}.brand span{display:block;font-size:20px;margin-top:2px}
 .bar-divider{width:1px;height:36px;background:var(--d2l-theme-border-color-standard,#d0d5dc)}
 .course-name{font-size:24px;font-weight:400}
 .demo-label{margin-left:auto;color:var(--d2l-theme-text-color-static-subtle,#49515a);font-size:14px}
@@ -59,7 +59,7 @@ h1{font-size:37px;line-height:1.12;font-weight:500;margin:0}
 .doc-icon{display:inline-block;width:13px;height:17px;border:2px solid var(--d2l-theme-icon-color-standard,#494c4e);border-radius:2px;position:relative}
 .doc-icon::after{content:"";position:absolute;top:4px;left:2px;right:2px;height:1px;background:var(--d2l-theme-icon-color-standard,#494c4e);box-shadow:0 4px 0 var(--d2l-theme-icon-color-standard,#494c4e)}
 </style></head><body>
-<header class="d2l-navigation-s menu-bar"><div class="course-bar"><span class="brand">LEARN</span><span class="bar-divider"></span><span class="course-name">MATH 137 – Calculus 1</span><span class="demo-label">Demonstration course</span></div></header>
+<header class="d2l-navigation-s menu-bar"><div class="course-bar"><span class="brand">WATERLOO<span>LEARN</span></span><span class="bar-divider"></span><span class="course-name">MATH 137 – Calculus 1</span><span class="demo-label">Demonstration course</span></div></header>
 <div class="d2l-navigation-s menu-bar"><nav aria-label="Course navigation"><span>Course Home</span><span>Content</span><span>Grades</span><span>Connect</span><span>Submit</span><span>Resources</span><span>Help</span></nav></div>
 <main><aside class="d2l-twopanelselector-side">
 <div class="search-wrap"><input class="d2l-input" aria-label="Search topics" placeholder="Search Topics"></div>
@@ -114,10 +114,10 @@ async function screenshots(context, popup, page, websiteOnly = false) {
   fs.mkdirSync(directory, { recursive: true });
   await popup.locator('input[value="github"]').check();
   await expectTheme(page, "github");
-  await page.screenshot({ path: path.join(directory, websiteOnly ? "math137-github.png" : "github-dark.png") });
+  await page.screenshot({ path: path.join(directory, websiteOnly ? "math137-waterloo-github.png" : "github-dark.png") });
   await popup.locator('input[value="oled"]').check();
   await expectTheme(page, "oled");
-  await page.screenshot({ path: path.join(directory, websiteOnly ? "math137-oled.png" : "oled-dark.png") });
+  await page.screenshot({ path: path.join(directory, websiteOnly ? "math137-waterloo-oled.png" : "oled-dark.png") });
   await popup.locator('input[value="github"]').check();
   if (websiteOnly) return;
   await popup.locator("#automation").click();

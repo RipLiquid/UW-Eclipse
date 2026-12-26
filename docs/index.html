@@ -12,10 +12,10 @@
   <meta property="og:title" content="UW Eclipse – Dark Mode for Waterloo LEARN">
   <meta property="og:description" content="Two dark themes, automatic switching, and a familiar Waterloo LEARN interface.">
   <meta property="og:url" content="https://ripliquid.github.io/UW-Eclipse/">
-  <meta property="og:image" content="https://ripliquid.github.io/UW-Eclipse/assets/math137-github.png">
+  <meta property="og:image" content="https://ripliquid.github.io/UW-Eclipse/assets/math137-waterloo-github.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="assets/site.css">
-  <script src="assets/site.js" defer></script>
+  <script src="assets/preview.js" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -63,12 +63,12 @@
         <div class="visual-header">
           <div class="preview-label"><span class="status-dot" aria-hidden="true"></span> Course preview</div>
           <div class="palette-control" role="group" aria-label="Preview appearance">
-            <button type="button" data-palette="github" aria-pressed="true"><span class="palette-chip github-chip"></span>GitHub Dark</button>
-            <button type="button" data-palette="oled" aria-pressed="false"><span class="palette-chip oled-chip"></span>OLED Dark</button>
+            <button type="button" data-palette="github" data-preview-src="assets/math137-waterloo-github.png" aria-pressed="true"><span class="palette-chip github-chip"></span>GitHub Dark</button>
+            <button type="button" data-palette="oled" data-preview-src="assets/math137-waterloo-oled.png" aria-pressed="false"><span class="palette-chip oled-chip"></span>OLED Dark</button>
           </div>
         </div>
         <div class="preview-scroll" tabindex="0" aria-label="Scrollable course preview">
-          <img id="course-preview" src="assets/math137-github.png" alt="MATH 137 demonstration course showing the GitHub Dark palette in UW Eclipse" width="1280" height="800" fetchpriority="high">
+          <img id="course-preview" src="assets/math137-waterloo-github.png" alt="MATH 137 demonstration course showing the GitHub Dark palette in UW Eclipse" width="1280" height="800" fetchpriority="high">
         </div>
         <figcaption><span id="palette-caption" aria-live="polite">Cool charcoal and blue</span><span class="demo-caption">Demonstration course</span></figcaption>
       </figure>
@@ -132,10 +132,10 @@
   </main>
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <div class="footer-brand"><a class="brand" href="./"><img src="assets/eclipse.png" alt="" width="32" height="32"><span>UW Eclipse</span></a><p>An independent extension for Waterloo LEARN.</p></div>
+      <div class="footer-brand"><a class="brand" href="./"><img src="assets/eclipse.png" alt="" width="32" height="32"><span>UW Eclipse</span></a></div>
       <nav aria-label="Footer navigation"><a href="privacy.html">Privacy</a><a href="https://github.com/RipLiquid/UW-Eclipse/issues">Report an issue</a><a class="github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">Star on GitHub</a></nav>
     </div>
-    <div class="shell footer-credit">Design refined using <a href="https://github.com/heydamir/unslop">Unslop by Damir Sokolovsky</a>.</div>
+    <!-- Design refined using Unslop by Damir Sokolovsky (https://github.com/heydamir/unslop). -->
   </footer>
 </body>
 </html>
