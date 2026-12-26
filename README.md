@@ -8,9 +8,17 @@ A native-feeling dark mode extension for University of Waterloo's LEARN, with tw
 - **OLED Dark** uses a true-black page background.
 - **Site default** restores LEARN's original appearance.
 
-The preview applies on Waterloo LEARN pages automatically and stores only your appearance preferences in browser-local storage. No account data, grades, messages or course content are collected or transmitted.
+The preview applies on Waterloo LEARN pages automatically and stores only your appearance preferences in browser-local storage. No account data, grades, messages or course content are collected or transmitted. Read the [privacy policy](PRIVACY.md).
 
-## Test locally in Chrome or Edge
+## Preview
+
+| GitHub Dark | OLED Dark |
+| --- | --- |
+| ![GitHub Dark demo](docs/store/github-dark.png) | ![OLED Dark demo](docs/store/oled-dark.png) |
+
+[Appearance and scheduling preview](docs/store/appearance-controls.png). These previews use a demonstration course with synthetic content.
+
+## Install locally in Chrome or Edge
 
 1. Open `chrome://extensions` or `edge://extensions`.
 2. Turn on Developer mode.
@@ -41,7 +49,21 @@ Active quiz and survey-taking workflows and self-registration always use the sit
 
 ## Development validation
 
-Run the route, frame policy and appearance scheduling tests from this folder:
+Install the development dependencies and run the tests from this folder:
+
+    npm ci
+    npx playwright-core install chromium
+    npm test
+    npm run test:browser
+    npm run test:extension
+
+The real-extension integration test uses an isolated Chromium profile and a synthetic LEARN page. It verifies a fresh install, stored preferences, protected routes, and an upgrade from V2.4. No real student account is used. To generate a store-ready ZIP:
+
+    npm run package
+
+The verified ZIP is written to dist/. See the [release checklist](docs/RELEASE.md) and [store listing draft](docs/store/LISTING.md).
+
+The existing route, frame policy and appearance scheduling tests can also be run directly:
 
     node --test tests/theme.test.cjs tests/appearance.test.cjs
 
