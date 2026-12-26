@@ -35,6 +35,8 @@ p { color: var(--secondary); }
 .header-inner nav, .footer-inner nav { display: flex; gap: 28px; align-items: center; }
 .header-inner nav a, .footer-inner nav a { font-size: 14px; color: var(--secondary); }
 .header-inner nav .nav-source { color: var(--text); }
+.github-link { display: inline-flex; align-items: center; gap: 8px; }
+.github-mark { width: 16px; height: 16px; flex: 0 0 16px; filter: invert(1); }
 .hero { min-height: min(720px, calc(100svh - 76px)); display: grid; grid-template-columns: minmax(320px, 0.82fr) minmax(0, 1.2fr); gap: 48px; align-items: center; padding-block: 80px; }
 .hero-copy { max-width: 560px; }
 .product-note { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
