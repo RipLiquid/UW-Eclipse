@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { DEFAULT_APPEARANCE, normalizeAppearance, resolveAppearance, createAppearanceScheduler } = require("../appearance.js");
+const { DEFAULT_APPEARANCE, ACCENT_PRESETS, normalizeAppearance, readableAccent, accentSelection, resolveAppearance, createAppearanceScheduler } = require("../appearance.js");
 
 const at = (hour, minute = 0) => new Date(2026, 11, 22, hour, minute);
 
@@ -20,6 +20,38 @@ test("manual appearance ignores time and system appearance", () => {
   for (const mode of ["github", "oled", "site"]) {
     assert.equal(resolveAppearance({ ...DEFAULT_APPEARANCE, mode }, true, at(6)), mode);
     assert.equal(resolveAppearance({ ...DEFAULT_APPEARANCE, mode }, false, at(22)), mode);
+  }
+});
+
+test("custom accents normalize safely and dark colours remain readable", () => {
+  assert.equal(normalizeAppearance({ accent: "#ABCDEF", contrast: "high" }).accent, "#abcdef");
+  assert.equal(normalizeAppearance({ accent: "red", contrast: "invalid" }).accent, DEFAULT_APPEARANCE.accent);
+  assert.equal(normalizeAppearance({ accent: "red", contrast: "invalid" }).contrast, "standard");
+  for (const accent of Object.values(ACCENT_PRESETS)) assert.equal(readableAccent(accent), accent);
+  assert.notEqual(readableAccent("#000000"), "#000000");
+  assert.equal(readableAccent("#ffffff"), "#ffffff");
+  assert.equal(readableAccent("invalid"), DEFAULT_APPEARANCE.accent);
+  assert.equal(normalizeAppearance({ materials: "bad" }).materials, "original");
+  assert.equal(normalizeAppearance({ materials: "reader" }).materials, "reader");
+});
+
+test("accent and selected tint contrast remain readable across both dark palettes", () => {
+  function luminance(hex) {
+    const [r, g, b] = hex.slice(1).match(/../g).map(channel => {
+      const value = parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+  for (const color of [...Object.values(ACCENT_PRESETS), "#000000", "#ffffff", "#0000ff", "#ff0000", "#ffff00"]) {
+    const accent = readableAccent(color);
+    for (const [mode, muted] of [["github", "#9aa2ab"], ["oled", "#9e9e9e"]]) {
+      const selected = accentSelection(accent, mode);
+      for (const foreground of [accent, muted]) {
+        const ratio = (luminance(foreground) + 0.05) / (luminance(selected) + 0.05);
+        assert.ok(ratio >= 4.5, `${color} ${mode}: ${ratio.toFixed(2)}:1`);
+      }
+    }
   }
 });
 

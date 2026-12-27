@@ -3,7 +3,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { chromium } = require(process.argv[2] || "playwright-core");
+const { chromium, firefox } = require(process.argv[2] || "playwright-core");
 const axeScript = process.argv[3];
 
 const root = path.resolve(__dirname, "..");
@@ -16,6 +16,7 @@ const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
   .ddial_i, .ddial_c, .ddial_c iframe { border: 2px inset #e3e9f1; box-shadow: inset 0 0 0 1px white; }
   .ddial_c { background-image: linear-gradient(white, transparent); }
+  .d2l-dialog-mvc .d2l-dialog-inner { background-color: #fff; border: 1px solid #cdd5dc; border-radius: .4rem; box-shadow: 0 2px 12px rgba(86,98,92,.25); box-sizing: border-box; height: 400px; width: 500px; }
   .d2l-grid-container { padding: 16px 0; }
   .d2l-navigation-s-notification .d2l-datalist-container { background: linear-gradient(to bottom, #f9fbff, transparent); }
   .d2l-input { border: 1px solid #cdd5dc; }
@@ -39,6 +40,7 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-htmlblock">Course <a id="accessible-link" href="#course">information</a></div>
   <d2l-input-text></d2l-input-text>
   <div class="ddial_o2"><div class="ddial_i"><div class="ddial_c" role="dialog" aria-label="Session expired"><h2>You have been away</h2><a href="#login" target="_blank">Login in a new window</a><iframe title="Session dialog" src="about:blank"></iframe></div></div></div>
+  <div class="d2l-dialog d2l-dialog-mvc"><div class="d2l-dialog-inner"><iframe class="d2l-dialog-frame" title="You've Been Away" src="about:blank" frameborder="0" width="498" height="398"></iframe></div></div>
   <div class="d2l-navigation-s-notification"><div class="d2l-datalist-container">No items found.</div></div>
   <div class="d2l-grid-container">
     <table class="d2l-table d2l-grid"><tbody>
@@ -110,6 +112,13 @@ async function snapshot(page) {
         const style = getComputedStyle(document.querySelector(selector));
         return [style.borderTopColor, style.boxShadow, style.backgroundImage];
       }),
+      mvcDialog: (() => {
+        const wrapper = document.querySelector(".d2l-dialog-mvc > .d2l-dialog-inner");
+        const style = getComputedStyle(wrapper);
+        const { width, height } = wrapper.getBoundingClientRect();
+        return { background: style.backgroundColor, border: style.borderTopColor, shadow: style.boxShadow,
+          overflow: style.overflow, radius: style.borderRadius, width, height };
+      })(),
       messageGradient: getComputedStyle(document.querySelector(".d2l-navigation-s-notification .d2l-datalist-container")).backgroundImage,
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
       header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
@@ -215,6 +224,7 @@ async function testPopup(browser) {
   });
   await page.addInitScript(() => {
     const listeners = [];
+    window.chrome ??= {};
     window.chrome.storage = {
       local: {
         async get(defaults) {
@@ -239,6 +249,9 @@ async function testPopup(browser) {
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.waitForFunction(() => document.querySelector("header img")?.naturalWidth === 48);
   await auditPopup(page, "manual");
+  await page.locator("#customization summary").click();
+  await auditPopup(page, "theme customization");
+  await page.locator("#customization summary").click();
   assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
@@ -310,6 +323,7 @@ async function testAutomaticAppearance(browser) {
   // Simulate extension storage across tabs using same-origin storage events.
   const mockStorage = () => {
     const listeners = [];
+    window.chrome ??= {};
     const legacy = "mode";
     const key = "appearance";
     window.chrome.storage = {
@@ -394,17 +408,29 @@ async function testDynamicRendering(browser) {
 
   // The real extension runs in an isolated JavaScript world while LEARN's
   // custom elements are defined and rendered by scripts in the page world.
-  const session = await page.context().newCDPSession(page);
-  const { frameTree } = await session.send("Page.getFrameTree");
-  const { executionContextId } = await session.send("Page.createIsolatedWorld", {
-    frameId: frameTree.frame.id, worldName: "uw-eclipse-test"
-  });
+  const session = browser.browserType().name() === "chromium" ? await page.context().newCDPSession(page) : null;
+  let executionContextId;
+  if (session) {
+    const { frameTree } = await session.send("Page.getFrameTree");
+    ({ executionContextId } = await session.send("Page.createIsolatedWorld", {
+      frameId: frameTree.frame.id, worldName: "uw-eclipse-test"
+    }));
+  }
   async function extensionEvaluate(expression) {
+    if (!session) return page.evaluate(expression);
     const result = await session.send("Runtime.evaluate", { expression, contextId: executionContextId, returnByValue: true });
     assert.equal(result.exceptionDetails, undefined, result.exceptionDetails?.text);
     return result.result.value;
   }
   await extensionEvaluate(core + "\nwindow.controller = UWLearnDarkCore.createController(); controller.setTheme('github');");
+
+  await extensionEvaluate(`window.assessmentQueries = 0; const nativeQuery = document.querySelector.bind(document);
+    document.querySelector = selector => { if (selector.includes('quiz_attempt')) assessmentQueries++; return nativeQuery(selector); };`);
+  await page.waitForTimeout(100);
+  await extensionEvaluate("assessmentQueries = 0");
+  await page.waitForTimeout(1800);
+  assert.equal(await extensionEvaluate("assessmentQueries"), 0, "Idle top-level theme must not rescan assessment markers");
+  console.log("No repeated assessment selector scans during 1.8 seconds of idle time");
 
   await page.evaluate(() => {
     window.nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -553,7 +579,10 @@ async function testDynamicRendering(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: process.env.CI ? "chromium" : "chrome", headless: true });
+  const target = process.argv[4] || process.env.UW_ECLIPSE_BROWSER || (process.env.CI ? "chromium" : "chrome");
+  const browser = target === "firefox" ? await firefox.launch({ headless: true })
+    : await chromium.launch({ channel: target, headless: true });
+  console.log(`Testing ${target}`);
   try {
     const page = await browser.newPage();
     await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({ contentType: "text/html", body: fixture }));
@@ -571,6 +600,7 @@ async function testDynamicRendering(browser) {
       await checkInteractiveStyles(page);
       const actual = await snapshot(page);
       assert.deepEqual(actual.dialogChrome, Array(3).fill([border, "none", "none"]));
+      assert.deepEqual(actual.mvcDialog, { ...original.mvcDialog, background: base, border, shadow: "none", overflow: "hidden" });
       assert.equal(actual.messageGradient, "none");
       assert.equal(actual.page, base);
       assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");

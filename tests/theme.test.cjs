@@ -81,6 +81,21 @@ test("nested D2L UI frames are themed, authored frames remain default", () => {
   assert.equal(framePolicy(frame(shell, base + "/d2l/le/content/123/viewContent/1/View", ["d2l-iframe-fit-user-content"])), "outside");
 });
 
+test("only same-origin embedded HTML course files are eligible for reading mode", () => {
+  const shell = top("/d2l/le/content/123/viewContent/1/View");
+  const material = frame(shell, base + "/content/enforced/123/notes.html", ["d2l-iframe-fit-user-content"]);
+  material.document = { contentType: "text/html", querySelector: () => null };
+  assert.equal(framePolicy(material), "material");
+  assert.equal(framePolicy(frame(material, base + "/d2l/home", [])), "outside");
+  const pdf = frame(shell, base + "/content/enforced/123/notes.pdf", ["d2l-fileviewer-rendered-pdf"]);
+  pdf.document = { contentType: "application/pdf" };
+  assert.equal(framePolicy(pdf), "outside");
+  const external = frame(shell, "https://example.com/notes.html", ["d2l-iframe-fit-user-content"]);
+  external.document = { contentType: "text/html" };
+  assert.equal(framePolicy(external), "outside");
+  assert.equal(pagePolicy(base + "/content/enforced/123/notes.html"), "outside");
+});
+
 test("excluded ancestor overrides even normally eligible nested frames", () => {
   const shell = top("/d2l/lms/quizzing/user/attempt/quiz_attempt.d2l");
   const nested = frame(shell, base + "/d2l/le/content/123/Home", []);

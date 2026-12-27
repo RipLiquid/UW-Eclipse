@@ -25,12 +25,24 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
-      - run: npx playwright-core install chromium
+      - run: npx playwright-core install chromium firefox
       - run: npm test
       - run: npm run test:browser
+      - run: npm run test:browser:edge
+      - run: npm run test:browser:firefox
       - run: npm run test:extension
+      - run: npm run test:extension:edge
       - run: npm run test:site
       - run: npm run package
+      - name: Test packaged Firefox add-on
+        shell: pwsh
+        run: |
+          $driverArchive = Join-Path $env:RUNNER_TEMP 'geckodriver-v0.37.1-win64.zip'
+          $driverFolder = Join-Path $env:RUNNER_TEMP 'uw-eclipse-geckodriver'
+          Invoke-WebRequest 'https://github.com/mozilla/geckodriver/releases/download/v0.37.1/geckodriver-v0.37.1-win64.zip' -OutFile $driverArchive
+          Expand-Archive -LiteralPath $driverArchive -DestinationPath $driverFolder
+          $env:GECKODRIVER = Join-Path $driverFolder 'geckodriver.exe'
+          npm run test:extension:firefox
       - uses: actions/upload-artifact@v4
         with:
           name: uw-eclipse-extension

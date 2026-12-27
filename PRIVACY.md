@@ -1,21 +1,21 @@
 # UW Eclipse privacy policy
 
-Effective for version 2.5.0.
+Effective for version 3.0.0.
 
 UW Eclipse changes the visual appearance of Waterloo LEARN. Its single purpose is to provide configurable dark themes for the learning platform.
 
 ## Data and storage
 
-The extension stores your selected palette, switching mode and schedule times using local browser extension storage. Previous versions may have a legacy theme preference in that same storage. These settings remain on your device.
+The extension stores your selected palette, accent colour, contrast, reading preference, switching mode and schedule times using local browser extension storage. Previous versions may have a legacy theme preference in that same storage. These settings remain on your device.
 
 UW Eclipse applies CSS and observes interface changes on supported Waterloo LEARN pages so newly rendered components can be themed. It does not collect, retain, sell, share or transmit your account information, grades, submissions, messages, course materials or browsing history. There are no analytics, advertising integrations or remote code downloads.
 
 ## Permissions
 
 - **Storage** allows preferences to persist across page reloads and browser sessions.
-- **Waterloo LEARN site access** allows content scripts to apply styles on `https://learn.uwaterloo.ca/d2l/*` and eligible interface frames. This access supports appearance changes, including dynamically loaded components.
+- **Waterloo LEARN site access** allows content scripts to apply styles on `https://learn.uwaterloo.ca/d2l/*` and eligible embedded HTML files under `https://learn.uwaterloo.ca/content/enforced/*`. This access supports appearance changes, including dynamically loaded components and optional reading modes.
 
-The extension uses your device's local time and system appearance preference for automatic switching. High-contrast mode temporarily restores the site's appearance.
+The extension uses your device's local time and system appearance preference for automatic switching. The operating system's forced-colors mode temporarily restores the site's appearance.
 
 ## External links
 

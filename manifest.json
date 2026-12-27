@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "UW Eclipse",
-  "version": "2.5.0",
-  "description": "A native-feeling dark mode extension for Waterloo LEARN with GitHub-inspired and OLED themes.",
+  "version": "3.0.0",
+  "description": "Customizable dark mode for Waterloo LEARN with GitHub Dark, OLED Dark and optional document reading modes.",
   "permissions": ["storage"],
   "action": {
     "default_title": "UW Eclipse",
@@ -18,7 +18,7 @@
     "run_at": "document_start",
     "world": "MAIN"
   }, {
-    "matches": ["https://learn.uwaterloo.ca/d2l/*"],
+    "matches": ["https://learn.uwaterloo.ca/d2l/*", "https://learn.uwaterloo.ca/content/enforced/*"],
     "all_frames": true,
     "match_about_blank": true,
     "css": ["theme.css"],
