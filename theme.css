@@ -833,6 +833,7 @@ html[data-uw-learn-theme]:is([data-uw-learn-materials="dim"], [data-uw-learn-mat
 
 html[data-uw-learn-theme][data-uw-learn-materials="dim"] iframe:is(
   [src^="/content/enforced/"], [src^="https://learn.uwaterloo.ca/content/enforced/"],
+  [src^="https://hdsb.elearningontario.ca/content/enforced/"],
   .d2l-iframe-fit-user-content[src^="/d2l/"][src$=".html"],
   .d2l-iframe-context-provider-allowed[src^="/d2l/"][src$=".html"]
 ) {

@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  const LEARN_HOST = "learn.uwaterloo.ca";
+  const SUPPORTED_ORIGINS = new Set([
+    "https://learn.uwaterloo.ca",
+    "https://hdsb.elearningontario.ca"
+  ]);
   const NATIVE_ATTRIBUTE = "data-color-mode";
   const THEME_ATTRIBUTE = "data-uw-learn-theme";
   const EDITOR_ATTRIBUTE = "data-uw-learn-editor";
@@ -26,10 +29,11 @@
     } catch {
       return "outside";
     }
-    if (url.protocol !== "https:" || url.hostname !== LEARN_HOST) return "outside";
+    if (!SUPPORTED_ORIGINS.has(url.origin)) return "outside";
 
     const path = url.pathname.toLowerCase();
     if (!path.startsWith("/d2l/")) return "outside";
+    if (/^\/d2l\/(?:login(?:h)?(?:\.d2l)?|logout(?:\.d2l)?|lp\/auth(?:entication)?|auth(?:entication)?)(?:\/|$)/.test(path)) return "excluded";
 
     if (/self[-_]?registration|self[-_]?register/.test(path)) return "excluded";
 
@@ -92,7 +96,7 @@
       try {
         const url = new URL(win.location.href);
         const parent = new URL(win.parent.location.href);
-        if (url.origin === `https://${LEARN_HOST}` && parent.origin === url.origin &&
+        if (SUPPORTED_ORIGINS.has(url.origin) && parent.origin === url.origin &&
             (isCourseFile(url.href) || /\.html?$/i.test(url.pathname))) return "material";
       } catch { /* Cross-origin content remains original. */ }
       return "outside";
@@ -105,7 +109,7 @@
   function isCourseFile(address) {
     try {
       const url = new URL(address);
-      return url.origin === `https://${LEARN_HOST}` && url.pathname.startsWith("/content/enforced/");
+      return SUPPORTED_ORIGINS.has(url.origin) && url.pathname.startsWith("/content/enforced/");
     } catch { return false; }
   }
 
@@ -255,9 +259,6 @@
     :host(d2l-htmleditor-button) button:hover {
       background-color: var(--uw-hover) !important;
     }
-    :host(d2l-labs-navigation-link-image.d2l-navigation-s-logo) img {
-      filter: invert(1) !important;
-    }
     :host(d2l-loading-spinner) :is(.outer-circle, .slice path[fill="#fff" i]) {
       fill: var(--uw-floating) !important;
     }
@@ -272,7 +273,11 @@
   function createShadowCompatibility(win) {
     const document = win.document;
     const sheet = new win.CSSStyleSheet();
-    sheet.replaceSync(SHADOW_RULES);
+    // Waterloo's monochrome logo needs inversion; other school logos retain their colors.
+    const logoRules = win.location.origin === "https://learn.uwaterloo.ca"
+      ? `:host(d2l-labs-navigation-link-image.d2l-navigation-s-logo) img { filter: invert(1) !important; }`
+      : "";
+    sheet.replaceSync(SHADOW_RULES + logoRules);
     const observers = new Map();
     const pendingHosts = new Set();
     const watchedDefinitions = new Set();

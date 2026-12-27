@@ -21,6 +21,7 @@ const assets = [...new Set([
 const key = generateKeyPairSync("rsa", { modulusLength: 2048 }).publicKey.export({ type: "spki", format: "der" });
 const extensionId = createHash("sha256").update(key).digest("hex").slice(0, 32).replace(/./g, digit => String.fromCharCode(97 + parseInt(digit, 16)));
 const origin = "https://learn.uwaterloo.ca";
+const hdsb = "https://hdsb.elearningontario.ca";
 const channel = process.argv.includes("--edge") ? "msedge" : process.env.UW_ECLIPSE_EXTENSION_BROWSER || "chromium";
 const demo = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>MATH 137 — demonstration course</title>
 <style>
@@ -96,6 +97,9 @@ async function launch(profilePath = profile) {
     args: ["--disable-extensions-except=" + extension, "--load-extension=" + extension]
   });
   await context.route(origin + "/**", route => route.fulfill({ contentType: "text/html", body: demo }));
+  await context.route(hdsb + "/**", route => route.fulfill({
+    contentType: "text/html", body: demo.replace("WATERLOO<span>LEARN</span>", "HDSB<span>Brightspace</span>")
+  }));
   return context;
 }
 
@@ -155,18 +159,18 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     const popup = await openPopup(context);
     assert.equal(await popup.locator('input[value="github"]').isChecked(), true);
     const second = await context.newPage();
-    await second.goto(origin + "/d2l/le/content/123/Home");
+    await second.goto(hdsb + "/d2l/le/content/123/Home");
     await expectTheme(second, "github");
     await popup.locator("#customization summary").click();
     // Embedded course materials are opt-in and independent from the shell.
-    await context.route(origin + "/content/enforced/**", route => route.fulfill({
+    await context.route(hdsb + "/content/enforced/**", route => route.fulfill({
       contentType: "text/html", body: route.request().url().endsWith("dark.html")
         ? '<!doctype html><body style="background:#111;color:white">Already dark</body>'
         : '<!doctype html><body style="background:white;color:black"><p>Lecture notes</p><svg width="20" height="20"><rect width="20" height="20" fill="red"/></svg></body>'
     }));
     await second.evaluate(() => {
       for (const [id, src, className] of [
-        ["light-notes", "/content/enforced/123/light.html", "d2l-iframe-fit-user-content"],
+        ["light-notes", "https://hdsb.elearningontario.ca/content/enforced/123/light.html", "d2l-iframe-fit-user-content"],
         ["dark-notes", "/content/enforced/123/dark.html", "d2l-iframe-fit-user-content"],
         ["pdf-preview", "/d2l/le/content/123/viewContent/2/View", "d2l-fileviewer-rendered-pdf"]
       ]) {
@@ -208,6 +212,13 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     await page.waitForFunction(() => document.documentElement.getAttribute("data-uw-learn-contrast") === "high");
     await popup.locator('input[value="oled"]').check();
     await expectTheme(page, "oled");
+    await expectTheme(second, "oled");
+    await second.goto(hdsb + "/d2l/lms/quizzing/user/quiz_attempt.d2l");
+    await expectTheme(second, null);
+    await second.goto(hdsb + "/d2l/login?sessionExpired=0");
+    await expectTheme(second, null);
+    await second.goto(hdsb + "/d2l/home");
+    await expectTheme(second, "oled");
     await page.reload();
     await expectTheme(page, "oled");
     assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue("--uw-custom-accent")), adjustedAccent);
@@ -228,6 +239,7 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     assert.equal(await page.locator("html").getAttribute("data-uw-learn-contrast"), null);
     await popup.locator('input[value="site"]').check();
     await expectTheme(page, null);
+    await expectTheme(second, null);
     await context.close();
 
     // Start a separate clean V2.4 installation and retain its profile for the upgrade.

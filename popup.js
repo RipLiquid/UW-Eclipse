@@ -110,11 +110,11 @@ function updateMessage() {
     return;
   }
   if (currentPolicy === "excluded") {
-    message.textContent = "This workflow uses LEARN's default appearance. Your settings resume on other pages.";
+    message.textContent = "This workflow uses the site's default appearance. Your settings resume on other pages.";
   } else if (forcedColors.matches) {
     message.textContent = "System high contrast is active. Your theme resumes when it ends.";
   } else if (currentPolicy !== "interface") {
-    message.textContent = "Open or refresh a LEARN page to preview your appearance.";
+    message.textContent = "Open or refresh a supported Brightspace page to preview your appearance.";
   } else if (preferences.automation !== "manual") {
     message.textContent = `Currently using ${names[currentTheme]}. ${preferences.automation === "system" ? "Following your system." : "Following your schedule."}`;
   } else {
