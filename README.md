@@ -4,7 +4,7 @@
 
 A native-feeling dark mode extension for University of Waterloo LEARN (Brightspace), built for a more comfortable browsing experience.
 
-[Website](https://ripliquid.github.io/UW-Eclipse/) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
+[Website](https://uweclipse.com/) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
 
 ## Preview
 
