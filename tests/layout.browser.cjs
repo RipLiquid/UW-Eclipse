@@ -16,6 +16,7 @@ const fixture = `<!doctype html><html><head><style>
   body { background: white; color: #202122; }
   .ddial_i, .ddial_c, .ddial_c iframe { border: 2px inset #e3e9f1; box-shadow: inset 0 0 0 1px white; }
   .ddial_c { background-image: linear-gradient(white, transparent); }
+  .d2l-dialog-mvc .d2l-dialog-inner { background-color: #fff; border: 1px solid #cdd5dc; border-radius: .4rem; box-shadow: 0 2px 12px rgba(86,98,92,.25); box-sizing: border-box; height: 400px; width: 500px; }
   .d2l-grid-container { padding: 16px 0; }
   .d2l-navigation-s-notification .d2l-datalist-container { background: linear-gradient(to bottom, #f9fbff, transparent); }
   .d2l-input { border: 1px solid #cdd5dc; }
@@ -39,6 +40,7 @@ const fixture = `<!doctype html><html><head><style>
   <div class="d2l-htmlblock">Course <a id="accessible-link" href="#course">information</a></div>
   <d2l-input-text></d2l-input-text>
   <div class="ddial_o2"><div class="ddial_i"><div class="ddial_c" role="dialog" aria-label="Session expired"><h2>You have been away</h2><a href="#login" target="_blank">Login in a new window</a><iframe title="Session dialog" src="about:blank"></iframe></div></div></div>
+  <div class="d2l-dialog d2l-dialog-mvc"><div class="d2l-dialog-inner"><iframe class="d2l-dialog-frame" title="You've Been Away" src="about:blank" frameborder="0" width="498" height="398"></iframe></div></div>
   <div class="d2l-navigation-s-notification"><div class="d2l-datalist-container">No items found.</div></div>
   <div class="d2l-grid-container">
     <table class="d2l-table d2l-grid"><tbody>
@@ -110,6 +112,13 @@ async function snapshot(page) {
         const style = getComputedStyle(document.querySelector(selector));
         return [style.borderTopColor, style.boxShadow, style.backgroundImage];
       }),
+      mvcDialog: (() => {
+        const wrapper = document.querySelector(".d2l-dialog-mvc > .d2l-dialog-inner");
+        const style = getComputedStyle(wrapper);
+        const { width, height } = wrapper.getBoundingClientRect();
+        return { background: style.backgroundColor, border: style.borderTopColor, shadow: style.boxShadow,
+          overflow: style.overflow, radius: style.borderRadius, width, height };
+      })(),
       messageGradient: getComputedStyle(document.querySelector(".d2l-navigation-s-notification .d2l-datalist-container")).backgroundImage,
       page: bg("body"), wrapper: bg(".d2l-grid-container"), table: bg(".d2l-table"),
       header: bg(".d_gh th"), category: bg(".d_ggl2 td"), row: bg("#data-row"),
@@ -591,6 +600,7 @@ async function testDynamicRendering(browser) {
       await checkInteractiveStyles(page);
       const actual = await snapshot(page);
       assert.deepEqual(actual.dialogChrome, Array(3).fill([border, "none", "none"]));
+      assert.deepEqual(actual.mvcDialog, { ...original.mvcDialog, background: base, border, shadow: "none", overflow: "hidden" });
       assert.equal(actual.messageGradient, "none");
       assert.equal(actual.page, base);
       assert.equal(actual.wrapper, "rgba(0, 0, 0, 0)");

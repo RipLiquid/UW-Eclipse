@@ -700,6 +700,15 @@ html[data-uw-learn-theme] :is(.ddial_o2, .d2l-dialog) :is(.ddial_i, .ddial_t, .d
   background-image: none !important;
 }
 
+/* MVC iframe dialogs use a separate inner wrapper. Its native white
+   background and mica border show through the frame's rounded corners. */
+html[data-uw-learn-theme] .d2l-dialog-mvc > .d2l-dialog-inner:has(> iframe.d2l-dialog-frame) {
+  background-color: var(--uw-page) !important;
+  border-color: var(--uw-border) !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
 html[data-uw-learn-theme] .ddial_o2 .d2l-dialog-close {
   color: var(--uw-subtle) !important;
 }
