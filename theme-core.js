@@ -1,10 +1,19 @@
 (() => {
   "use strict";
 
-  const LEARN_HOST = "learn.uwaterloo.ca";
+  const SUPPORTED_ORIGINS = new Set([
+    "https://learn.uwaterloo.ca",
+    "https://hdsb.elearningontario.ca"
+  ]);
   const NATIVE_ATTRIBUTE = "data-color-mode";
   const THEME_ATTRIBUTE = "data-uw-learn-theme";
   const EDITOR_ATTRIBUTE = "data-uw-learn-editor";
+  const CONTRAST_ATTRIBUTE = "data-uw-learn-contrast";
+  const MATERIALS_ATTRIBUTE = "data-uw-learn-materials";
+  const READER_ATTRIBUTE = "data-uw-learn-reader";
+  const PDF_FRAME = ".d2l-fileviewer-rendered-pdf";
+  const MATERIAL_FRAME = ".d2l-iframe-fit-user-content, .d2l-iframe-context-provider-allowed";
+  const ACCENT_PROPERTIES = ["--uw-custom-accent", "--uw-custom-hover", "--uw-custom-selected"];
   const DEFAULT_THEME = "github";
   const THEMES = [DEFAULT_THEME, "oled", "site"];
 
@@ -20,10 +29,11 @@
     } catch {
       return "outside";
     }
-    if (url.protocol !== "https:" || url.hostname !== LEARN_HOST) return "outside";
+    if (!SUPPORTED_ORIGINS.has(url.origin)) return "outside";
 
     const path = url.pathname.toLowerCase();
     if (!path.startsWith("/d2l/")) return "outside";
+    if (/^\/d2l\/(?:login(?:h)?(?:\.d2l)?|logout(?:\.d2l)?|lp\/auth(?:entication)?|auth(?:entication)?)(?:\/|$)/.test(path)) return "excluded";
 
     if (/self[-_]?registration|self[-_]?register/.test(path)) return "excluded";
 
@@ -56,11 +66,14 @@
   function framePolicy(win) {
     // An assessment's entire same-origin frame tree must use the site theme.
     let current = win;
+    let protectedAncestor = false;
     try {
       while (true) {
         if (pagePolicy(current.location.href) === "excluded" ||
             (current !== win && current.document?.querySelector(ASSESSMENT_SELECTOR))) return "excluded";
         if (current === current.parent) break;
+        if (current !== win && (current.frameElement?.matches(`${PDF_FRAME}, ${MATERIAL_FRAME}`) ||
+            isCourseFile(current.location.href))) protectedAncestor = true;
         current = current.parent;
       }
     } catch {
@@ -68,18 +81,36 @@
     }
 
     if (win === win.top) return pagePolicy(win.location.href);
+    if (protectedAncestor) return "outside";
 
     const frame = win.frameElement;
     if (frame?.matches("iframe.tox-edit-area__iframe, iframe.mce-edit-area__iframe")) {
       return "editor";
     }
     // Course materials and PDF rendering frames retain their authored colors.
-    if (frame?.matches(".d2l-fileviewer-rendered-pdf, .d2l-iframe-fit-user-content, .d2l-iframe-context-provider-allowed")) {
+    if (frame?.matches(PDF_FRAME)) return "outside";
+    if (frame?.matches(MATERIAL_FRAME) || isCourseFile(win.location.href)) {
+      // A direct course file can also be embedded without a Brightspace class.
+      // Require a same-origin LEARN parent and an actual HTML document.
+      if (!frame || win.document?.contentType !== "text/html") return "outside";
+      try {
+        const url = new URL(win.location.href);
+        const parent = new URL(win.parent.location.href);
+        if (SUPPORTED_ORIGINS.has(url.origin) && parent.origin === url.origin &&
+            (isCourseFile(url.href) || /\.html?$/i.test(url.pathname))) return "material";
+      } catch { /* Cross-origin content remains original. */ }
       return "outside";
     }
 
     // Only actual LEARN interface documents are eligible for the palette.
     return pagePolicy(win.location.href);
+  }
+
+  function isCourseFile(address) {
+    try {
+      const url = new URL(address);
+      return SUPPORTED_ORIGINS.has(url.origin) && url.pathname.startsWith("/content/enforced/");
+    } catch { return false; }
   }
 
   // Defensive fallback for assessments opened in an embedded or SPA view.
@@ -91,14 +122,14 @@
 
   // Some older Brightspace components use primitive colors within nested
   // shadow roots. A document stylesheet cannot reach those component parts.
-  // Install narrowly scoped compatibility rules, enabled only by our root
-  // theme attribute. Returning to Site default disables them automatically.
+  // Install narrowly scoped compatibility rules only while a dark interface
+  // is active. Removing the adopted sheet restores native shadow styling.
   const SHADOW_RULES = `
     :host(:is(d2l-button, d2l-input-text, d2l-input-search, d2l-input-number,
-      d2l-input-textarea, d2l-input-date, d2l-input-time, d2l-select)):host-context(html[data-uw-learn-theme]) {
+      d2l-input-textarea, d2l-input-date, d2l-input-time, d2l-select)) {
       --d2l-theme-border-color-standard: var(--uw-control-border) !important;
     }
-    :host-context(html[data-uw-learn-theme]) :where(
+    :host :where(
       a[href], button, summary, input:not([type="hidden"]), textarea, select,
       [role="button"], [role="link"], [role="checkbox"], [role="radio"],
       [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])
@@ -106,17 +137,17 @@
       outline: 2px solid var(--uw-focus) !important;
       outline-offset: 2px !important;
     }
-    :host(d2l-card):host-context(html[data-uw-learn-theme]) {
+    :host(d2l-card) {
       background-color: var(--uw-surface) !important;
       border-color: var(--uw-border) !important;
       color: var(--uw-text) !important;
     }
-    :host(d2l-card-content-meta):host-context(html[data-uw-learn-theme]),
-    :host(d2l-object-property-list):host-context(html[data-uw-learn-theme]),
-    :host(d2l-object-property-list-item):host-context(html[data-uw-learn-theme]) {
+    :host(d2l-card-content-meta),
+    :host(d2l-object-property-list),
+    :host(d2l-object-property-list-item) {
       color: var(--uw-subtle) !important;
     }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host :is(
       d2l-card, .d2l-card-container, .d2l-card-content,
       .d2l-enrollment-card-content-flex
     ) {
@@ -124,29 +155,27 @@
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host :is(
       .d2l-organization-name, .d2l-enrollment-card-content-flex a
     ) { color: var(--uw-text) !important; }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host :is(
       .d2l-organization-image, .d2l-enrollment-card-status-indicator
     ) {
       background-color: var(--uw-surface) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-tabs):host-context(html[data-uw-learn-theme]) {
-      --d2l-tabs-background-color: var(--uw-page) !important;
+    :host(d2l-tabs) {
+      --d2l-tabs-background-color: var(--uw-tabs-background, var(--uw-page)) !important;
     }
-    :host(d2l-tabs):host-context(.d2l-widget):host-context(html[data-uw-learn-theme]) {
-      --d2l-tabs-background-color: var(--uw-surface) !important;
-    }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host .d2l-widget { --uw-tabs-background: var(--uw-surface); }
+    :host :is(
       .d2l-tabs-scroll-next-container, .d2l-tabs-scroll-previous-container,
       .d2l-tabs-scroll-prev-container
     ) {
       background-color: var(--d2l-tabs-background-color, var(--uw-surface)) !important;
       box-shadow: 0 0 12px 18px var(--d2l-tabs-background-color, var(--uw-surface)) !important;
     }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host :is(
       .d2l-dialog-outer, .d2l-dialog-content, .d2l-dialog-header,
       .d2l-dialog-footer, .d2l-menu-item, .d2l-dropdown-content
     ) {
@@ -154,59 +183,59 @@
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host-context(html[data-uw-learn-theme]) .d2l-menu-item:hover {
+    :host .d2l-menu-item:hover {
       background-color: var(--uw-hover) !important;
     }
-    :host(d2l-empty-state-simple):host-context(html[data-uw-learn-theme]),
-    :host(d2l-empty-state-simple):host-context(html[data-uw-learn-theme]) .state-container {
+    :host(d2l-empty-state-simple),
+    :host(d2l-empty-state-simple) .state-container {
       background-color: var(--uw-page) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-html-block):host-context(html[data-uw-learn-theme]) a:not([style]) {
+    :host(d2l-html-block) a:not([style]) {
       color: var(--uw-link) !important;
       text-decoration: underline;
       text-underline-offset: 0.12em;
     }
-    :host(d2l-floating-buttons):host-context(html[data-uw-learn-theme]) .d2l-floating-buttons-container {
+    :host(d2l-floating-buttons) .d2l-floating-buttons-container {
       background-color: color-mix(in srgb, var(--uw-surface) 96%, transparent) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) :is(table, tbody, tr, td, th) {
+    :host(d2l-rubric-criteria-group) :is(table, tbody, tr, td, th) {
       background-color: var(--uw-page) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) :is(th, td.criteria) {
+    :host(d2l-rubric-criteria-group) :is(th, td.criteria) {
       background-color: var(--uw-surface) !important;
     }
-    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level {
+    :host(d2l-rubric-overall-score) .overall-level {
       background-color: var(--uw-page) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-rubric-criteria-group):host-context(html[data-uw-learn-theme]) td.criterion-cell.selected,
-    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level[data-achieved] {
+    :host(d2l-rubric-criteria-group) td.criterion-cell.selected,
+    :host(d2l-rubric-overall-score) .overall-level[data-achieved] {
       background-color: var(--uw-selected) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-link) !important;
     }
-    :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]),
-    :host(d2l-rubric-total-score):host-context(html[data-uw-learn-theme]) .out-of-container,
-    :host-context(html[data-uw-learn-theme]) d2l-rubric-adapter .compact-divider,
-    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .rubric-overall-score-header {
+    :host(d2l-rubric-total-score),
+    :host(d2l-rubric-total-score) .out-of-container,
+    :host d2l-rubric-adapter .compact-divider,
+    :host(d2l-rubric-overall-score) .rubric-overall-score-header {
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-rubric-overall-score):host-context(html[data-uw-learn-theme]) .overall-level[data-achieved] d2l-icon[icon="tier1:check"],
-    :host(d2l-rubric-criterion-cell):host-context(html[data-uw-learn-theme]) d2l-icon[icon="tier1:check"] {
+    :host(d2l-rubric-overall-score) .overall-level[data-achieved] d2l-icon[icon="tier1:check"],
+    :host(d2l-rubric-criterion-cell) d2l-icon[icon="tier1:check"] {
       --d2l-icon-fill-color: var(--uw-link) !important;
       color: var(--uw-link) !important;
     }
-    :host(d2l-rubric-criterion-cell):host-context(html[data-uw-learn-theme]) .cell-container {
+    :host(d2l-rubric-criterion-cell) .cell-container {
       color: var(--uw-text) !important;
     }
-    :host-context(html[data-uw-learn-theme]) :is(
+    :host :is(
       .d2l-htmleditor-container, .d2l-htmleditor-toolbar-container,
       .d2l-htmleditor-footer-container, .d2l-htmleditor-editor-container,
       .tox-tinymce, .tox-editor-container, .tox-editor-header,
@@ -216,30 +245,27 @@
       border-color: var(--uw-border) !important;
       color: var(--uw-text) !important;
     }
-    :host(d2l-htmleditor-button-menu):host-context(html[data-uw-learn-theme]) button,
-    :host(d2l-htmleditor-button-toggle):host-context(html[data-uw-learn-theme]) button,
-    :host(d2l-htmleditor-button):host-context(html[data-uw-learn-theme]) button {
+    :host(d2l-htmleditor-button-menu) button,
+    :host(d2l-htmleditor-button-toggle) button,
+    :host(d2l-htmleditor-button) button {
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
-    :host(d2l-htmleditor-word-count-button):host-context(html[data-uw-learn-theme]) button {
+    :host(d2l-htmleditor-word-count-button) button {
       color: var(--uw-subtle) !important;
     }
-    :host(d2l-htmleditor-button-menu):host-context(html[data-uw-learn-theme]) button:hover,
-    :host(d2l-htmleditor-button-toggle):host-context(html[data-uw-learn-theme]) button:hover,
-    :host(d2l-htmleditor-button):host-context(html[data-uw-learn-theme]) button:hover {
+    :host(d2l-htmleditor-button-menu) button:hover,
+    :host(d2l-htmleditor-button-toggle) button:hover,
+    :host(d2l-htmleditor-button) button:hover {
       background-color: var(--uw-hover) !important;
     }
-    :host(d2l-labs-navigation-link-image.d2l-navigation-s-logo):host-context(html[data-uw-learn-theme]) img {
-      filter: invert(1) !important;
-    }
-    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) :is(.outer-circle, .slice path[fill="#fff" i]) {
+    :host(d2l-loading-spinner) :is(.outer-circle, .slice path[fill="#fff" i]) {
       fill: var(--uw-floating) !important;
     }
-    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) .inner-circle {
+    :host(d2l-loading-spinner) .inner-circle {
       stroke: var(--uw-link) !important;
     }
-    :host(d2l-loading-spinner):host-context(html[data-uw-learn-theme]) .slice path[fill="#e6eaf0" i] {
+    :host(d2l-loading-spinner) .slice path[fill="#e6eaf0" i] {
       fill: var(--uw-border) !important;
     }
   `;
@@ -247,7 +273,11 @@
   function createShadowCompatibility(win) {
     const document = win.document;
     const sheet = new win.CSSStyleSheet();
-    sheet.replaceSync(SHADOW_RULES);
+    // Waterloo's monochrome logo needs inversion; other school logos retain their colors.
+    const logoRules = win.location.origin === "https://learn.uwaterloo.ca"
+      ? `:host(d2l-labs-navigation-link-image.d2l-navigation-s-logo) img { filter: invert(1) !important; }`
+      : "";
+    sheet.replaceSync(SHADOW_RULES + logoRules);
     const observers = new Map();
     const pendingHosts = new Set();
     const watchedDefinitions = new Set();
@@ -319,9 +349,8 @@
     // in its parent tree. Probe newly seen hosts during hydration, then use
     // a lightweight check of only the remaining candidates.
     function startProbe() {
-      if (!pendingHosts.size || document.hidden) return;
+      if (!pendingHosts.size || document.hidden || frame !== null) return;
       probeUntil = win.performance.now() + 750;
-      if (frame !== null) return;
       frame = win.requestAnimationFrame(function probe() {
         checkPending();
         frame = null;
@@ -388,8 +417,8 @@
 
     // Brightspace caches the surrounding background on each tabs host at
     // connection time. Recompute a cached color when the site theme returns.
-    function restoreTabBackgrounds() {
-      for (const tree of observers.keys()) {
+    function restoreTabBackgrounds(trees) {
+      for (const tree of trees) {
         const host = tree.host;
         if (host?.localName !== "d2l-tabs" || !host.isConnected) continue;
         const property = "--d2l-tabs-background-color";
@@ -412,8 +441,9 @@
       if (frame !== null) win.cancelAnimationFrame(frame);
       document.removeEventListener("uw-eclipse:definition-ready", onDefinitionReady);
       document.removeEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
-      restoreTabBackgrounds();
+      const trees = [...observers.keys()];
       for (const [tree, observer] of observers) removeRoot(tree, observer);
+      restoreTabBackgrounds(trees);
       pendingHosts.clear();
       watchedDefinitions.clear();
     }
@@ -428,6 +458,8 @@
   function createController(win = window) {
     const document = win.document;
     let theme = "site";
+    let customization = {};
+    let readerBackground;
     let root = null;
     let originalNative = null;
     let ownsNative = false;
@@ -436,11 +468,13 @@
     let timer = null;
     let disposed = false;
     let lastPolicy = null;
+    let lastAddress = null;
     let assessmentPresent = false;
     let shadowCompatibility = null;
 
     function restore() {
       if (!root) return;
+      readerBackground = undefined;
       if (ownsNative && root.getAttribute(NATIVE_ATTRIBUTE) === "dark") {
         if (originalNative === null) root.removeAttribute(NATIVE_ATTRIBUTE);
         else root.setAttribute(NATIVE_ATTRIBUTE, originalNative);
@@ -448,20 +482,76 @@
       ownsNative = false;
       root.removeAttribute(THEME_ATTRIBUTE);
       root.removeAttribute(EDITOR_ATTRIBUTE);
+      root.removeAttribute(CONTRAST_ATTRIBUTE);
+      root.removeAttribute(MATERIALS_ATTRIBUTE);
+      root.removeAttribute(READER_ATTRIBUTE);
+      clearAccent();
+    }
+
+    function clearAccent() {
+      for (const property of ACCENT_PROPERTIES) {
+        if (root.style.getPropertyValue(property)) root.style.removeProperty(property);
+      }
+    }
+
+    function applyCustomization() {
+      if (customization.accent) {
+        const accent = customization.accent;
+        const values = [accent, `color-mix(in srgb, ${accent} 75%, white)`, customization.selected || `color-mix(in srgb, ${accent} 24%, var(--uw-surface))`];
+        ACCENT_PROPERTIES.forEach((property, index) => {
+          if (root.style.getPropertyValue(property) !== values[index]) root.style.setProperty(property, values[index]);
+        });
+      } else clearAccent();
+      if (customization.contrast === "high") {
+        if (root.getAttribute(CONTRAST_ATTRIBUTE) !== "high") root.setAttribute(CONTRAST_ATTRIBUTE, "high");
+      } else if (root.hasAttribute(CONTRAST_ATTRIBUTE)) root.removeAttribute(CONTRAST_ATTRIBUTE);
+    }
+
+    function applyMaterialPreference() {
+      const value = customization.materials;
+      if (value === "dim" || value === "reader") {
+        if (root.getAttribute(MATERIALS_ATTRIBUTE) !== value) root.setAttribute(MATERIALS_ATTRIBUTE, value);
+      } else if (root.hasAttribute(MATERIALS_ATTRIBUTE)) root.removeAttribute(MATERIALS_ATTRIBUTE);
+    }
+
+    function applyReader() {
+      // Only render a known HTML reading document after its authored styles load.
+      if (customization.materials !== "reader" || document.readyState === "loading" || !document.body) {
+        readerBackground = undefined;
+        root.removeAttribute(READER_ATTRIBUTE);
+        return;
+      }
+      if (root.hasAttribute(READER_ATTRIBUTE)) {
+        if (root.getAttribute(READER_ATTRIBUTE) !== theme) root.setAttribute(READER_ATTRIBUTE, theme);
+        return;
+      }
+      if (readerBackground === undefined) {
+        const backgrounds = [document.body, root].map(element => win.getComputedStyle(element).backgroundColor);
+        const opaque = backgrounds.find(color => color !== "rgba(0, 0, 0, 0)" && color !== "transparent");
+        const channels = opaque?.match(/[\d.]+/g)?.map(Number);
+        // Leave already-dark materials in their authored appearance.
+        readerBackground = !(channels && channels.length >= 3 && channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722 < 128);
+      }
+      if (readerBackground) root.setAttribute(READER_ATTRIBUTE, theme);
     }
 
     function update() {
       if (disposed) return;
       if (!document.documentElement) return;
+      lastAddress = win.location.href;
 
       if (root !== document.documentElement) {
         restore();
+        readerBackground = undefined;
         shadowCompatibility?.dispose();
         shadowCompatibility = null;
         rootObserver?.disconnect();
         root = document.documentElement;
         rootObserver = new win.MutationObserver(update);
-        rootObserver.observe(root, { attributes: true, attributeFilter: [NATIVE_ATTRIBUTE] });
+        rootObserver.observe(root, { attributes: true, attributeFilter: [
+          NATIVE_ATTRIBUTE, THEME_ATTRIBUTE, EDITOR_ATTRIBUTE, CONTRAST_ATTRIBUTE,
+          MATERIALS_ATTRIBUTE, READER_ATTRIBUTE
+        ] });
       }
 
       const policy = framePolicy(win);
@@ -470,12 +560,35 @@
       const active = eligible && !assessmentPresent;
       lastPolicy = active ? policy : policy === "outside" ? "outside" : "excluded";
 
+      // Passive course-file frames need no idle maintenance; a preference
+      // change or navigation event will activate them if reading mode is chosen.
+      const passiveMaterial = isCourseFile(win.location.href) &&
+        (lastPolicy === "outside" || (lastPolicy === "material" && customization.materials !== "reader"));
+      if (theme === "site" || passiveMaterial) {
+        if (timer !== null) win.clearInterval(timer);
+        timer = null;
+      } else if (timer === null) {
+        timer = win.setInterval(maintainOnVisible, 750);
+      }
+
       if (theme === "site" || !active) {
         restore();
         shadowCompatibility?.dispose();
         shadowCompatibility = null;
         return;
       }
+
+      if (policy === "material") {
+        if (ownsNative || shadowCompatibility) {
+          restore();
+          shadowCompatibility?.dispose();
+          shadowCompatibility = null;
+        }
+        applyReader();
+        return;
+      }
+
+      if (root.hasAttribute(READER_ATTRIBUTE)) root.removeAttribute(READER_ATTRIBUTE);
 
       if (policy === "editor") {
         // Only the editing surface is styled; the content HTML is unmodified.
@@ -485,6 +598,7 @@
           restore();
         }
         if (root.getAttribute(EDITOR_ATTRIBUTE) !== theme) root.setAttribute(EDITOR_ATTRIBUTE, theme);
+        applyCustomization();
         return;
       }
 
@@ -494,19 +608,15 @@
       ownsNative = true;
       if (currentNative !== "dark") root.setAttribute(NATIVE_ATTRIBUTE, "dark");
       if (root.getAttribute(THEME_ATTRIBUTE) !== theme) root.setAttribute(THEME_ATTRIBUTE, theme);
+      applyCustomization();
+      applyMaterialPreference();
       shadowCompatibility ??= createShadowCompatibility(win);
     }
 
-    function setTheme(value) {
+    function setTheme(value, options = {}) {
       if (disposed) return;
       theme = normalizeTheme(value);
-      if (theme === "site") {
-        if (timer !== null) win.clearInterval(timer);
-        timer = null;
-      } else if (timer === null) {
-        // Only active dark preferences need a periodic route/shadow fallback.
-        timer = win.setInterval(refreshOnVisible, 750);
-      }
+      customization = options;
       update();
     }
 
@@ -517,9 +627,18 @@
       }
     }
 
+    function maintainOnVisible() {
+      if (document.hidden) return;
+      // Ordinary top-level pages already observe route, root and assessment
+      // changes. Avoid searching the whole document again on every idle tick.
+      // Nested frames still recheck because their parent may enter an assessment.
+      if (win !== win.top || root !== document.documentElement || lastAddress !== win.location.href) update();
+      shadowCompatibility?.maintain();
+    }
+
     function refreshRendered() {
       update();
-      shadowCompatibility?.reconcile();
+      shadowCompatibility?.maintain();
     }
 
     function onDocumentChanges(records) {
@@ -527,7 +646,9 @@
         update();
         return;
       }
-      if (theme === "site" || lastPolicy === "outside" || (lastPolicy === "excluded" && !assessmentPresent)) return;
+      if (theme === "site" || lastPolicy === "outside" ||
+          (lastPolicy === "material" && customization.materials !== "reader") ||
+          (lastPolicy === "excluded" && !assessmentPresent)) return;
       // Catch embedded assessment forms before the next paint, including
       // forms whose action or id changes, while ordinary DOM updates go
       // straight to the shadow compatibility observer.
@@ -552,6 +673,7 @@
     win.addEventListener("pageshow", update);
     win.addEventListener("popstate", update);
     win.addEventListener("hashchange", update);
+    document.addEventListener("uw-eclipse:location-changed", update);
     win.navigation?.addEventListener("currententrychange", update);
 
     function dispose() {
@@ -565,6 +687,7 @@
       win.removeEventListener("pageshow", update);
       win.removeEventListener("popstate", update);
       win.removeEventListener("hashchange", update);
+      document.removeEventListener("uw-eclipse:location-changed", update);
       win.navigation?.removeEventListener("currententrychange", update);
       restore();
       shadowCompatibility?.dispose();

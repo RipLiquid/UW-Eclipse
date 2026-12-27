@@ -2,8 +2,13 @@
   "use strict";
 
   const controller = UWLearnDarkCore.createController();
-  const { DEFAULT_APPEARANCE, normalizeAppearance, createAppearanceScheduler } = UWEclipseAppearance;
-  const scheduler = createAppearanceScheduler(window, theme => controller.setTheme(theme));
+  const { DEFAULT_APPEARANCE, normalizeAppearance, readableAccent, accentSelection, createAppearanceScheduler } = UWEclipseAppearance;
+  const scheduler = createAppearanceScheduler(window, (theme, preferences) => controller.setTheme(theme, {
+    accent: preferences.accent === DEFAULT_APPEARANCE.accent ? null : readableAccent(preferences.accent),
+    selected: accentSelection(preferences.accent, theme),
+    contrast: preferences.contrast,
+    materials: preferences.materials
+  }));
   let revision = 0;
 
   chrome.storage.onChanged.addListener((changes, area) => {

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "UW Eclipse",
-  "version": "2.5.0",
-  "description": "A native-feeling dark mode extension for Waterloo LEARN with GitHub-inspired and OLED themes.",
+  "version": "3.1.0",
+  "description": "Customizable dark mode for Waterloo LEARN and HDSB Brightspace with GitHub Dark, OLED Dark and optional reading modes.",
   "permissions": ["storage"],
   "action": {
     "default_title": "UW Eclipse",
@@ -11,14 +11,14 @@
   },
   "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
   "content_scripts": [{
-    "matches": ["https://learn.uwaterloo.ca/d2l/*"],
+    "matches": ["https://learn.uwaterloo.ca/d2l/*", "https://hdsb.elearningontario.ca/d2l/*"],
     "all_frames": true,
     "match_about_blank": true,
     "js": ["component-definitions.js"],
     "run_at": "document_start",
     "world": "MAIN"
   }, {
-    "matches": ["https://learn.uwaterloo.ca/d2l/*"],
+    "matches": ["https://learn.uwaterloo.ca/d2l/*", "https://learn.uwaterloo.ca/content/enforced/*", "https://hdsb.elearningontario.ca/d2l/*", "https://hdsb.elearningontario.ca/content/enforced/*"],
     "all_frames": true,
     "match_about_blank": true,
     "css": ["theme.css"],

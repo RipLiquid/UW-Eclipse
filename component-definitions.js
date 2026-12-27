@@ -16,4 +16,17 @@
   });
 
   document.dispatchEvent(new Event("uw-eclipse:definition-bridge-ready"));
+
+  // Older browsers lack the Navigation API. History changes there do not
+  // emit popstate, so signal same-document navigation immediately.
+  if (!window.navigation) {
+    for (const method of ["pushState", "replaceState"]) {
+      const original = history[method];
+      history[method] = function (...args) {
+        const result = Reflect.apply(original, this, args);
+        document.dispatchEvent(new Event("uw-eclipse:location-changed"));
+        return result;
+      };
+    }
+  }
 })();
