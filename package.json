@@ -1,6 +1,6 @@
 {
   "name": "uw-eclipse",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "description": "Development and release tooling for UW Eclipse",
   "scripts": {
