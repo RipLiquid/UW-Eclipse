@@ -532,7 +532,7 @@ async function testDynamicRendering(browser, origin = "https://learn.uwaterloo.c
   const todoColors = await page.evaluate(async () => {
     const collection = document.createElement("d2l-w2d-collections");
     const collectionRoot = collection.attachShadow({ mode: "open" });
-    collectionRoot.innerHTML = '<style>.d2l-w2d-flex{border-bottom:2px solid #cdd5dc}</style><div class="d2l-w2d-flex">Overdue</div>';
+    collectionRoot.innerHTML = '<style>.d2l-w2d-flex{border-bottom:2px solid #cdd5dc}.d2l-w2d-collection-fixed{background:white}</style><div class="d2l-w2d-flex">Overdue</div><div class="d2l-w2d-collection-fixed"></div>';
     const widget = document.createElement("d2l-w2d-list");
     const widgetRoot = widget.attachShadow({ mode: "open" });
     widgetRoot.innerHTML = '<d2l-list><d2l-w2d-list-item-assignment role="row" action-href="/d2l/home"></d2l-w2d-list-item-assignment></d2l-list>';
@@ -551,16 +551,17 @@ async function testDynamicRendering(browser, origin = "https://learn.uwaterloo.c
       getComputedStyle(rowRoot.querySelector(".title")).color,
       getComputedStyle(rowRoot.querySelector(".secondary")).color,
       getComputedStyle(metadata.shadowRoot.querySelector("#d2l-w2d-due-date")).color,
-      getComputedStyle(collectionRoot.querySelector(".d2l-w2d-flex")).borderBottomColor
+      getComputedStyle(collectionRoot.querySelector(".d2l-w2d-flex")).borderBottomColor,
+      getComputedStyle(collectionRoot.querySelector(".d2l-w2d-collection-fixed")).backgroundColor
     ];
     await nextFrame();
     return todoColors();
   });
-  assert.deepEqual(todoColors, ["rgb(230, 237, 243)", "rgb(177, 186, 196)", "rgb(177, 186, 196)", "rgb(48, 54, 61)"]);
+  assert.deepEqual(todoColors, ["rgb(230, 237, 243)", "rgb(177, 186, 196)", "rgb(177, 186, 196)", "rgb(48, 54, 61)", "rgb(22, 27, 34)"]);
   await extensionEvaluate("controller.setTheme('oled')");
-  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(230, 230, 230)", "rgb(188, 188, 188)", "rgb(188, 188, 188)", "rgb(54, 54, 54)"]);
+  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(230, 230, 230)", "rgb(188, 188, 188)", "rgb(188, 188, 188)", "rgb(54, 54, 54)", "rgb(16, 16, 16)"]);
   await extensionEvaluate("controller.setTheme('site')");
-  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(32, 33, 34)", "rgb(73, 76, 78)", "rgb(73, 76, 78)", "rgb(205, 213, 220)"]);
+  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(32, 33, 34)", "rgb(73, 76, 78)", "rgb(73, 76, 78)", "rgb(205, 213, 220)", "rgb(255, 255, 255)"]);
   await extensionEvaluate("controller.setTheme('github')");
   console.log(`Work To Do title and due-date contrast passed on ${origin}`);
 

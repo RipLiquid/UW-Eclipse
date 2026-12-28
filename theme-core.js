@@ -11,6 +11,7 @@
   const CONTRAST_ATTRIBUTE = "data-uw-learn-contrast";
   const MATERIALS_ATTRIBUTE = "data-uw-learn-materials";
   const READER_ATTRIBUTE = "data-uw-learn-reader";
+  const WIDGET_ATTRIBUTE = "data-uw-learn-widget";
   const PDF_FRAME = ".d2l-fileviewer-rendered-pdf";
   const MATERIAL_FRAME = ".d2l-iframe-fit-user-content, .d2l-iframe-context-provider-allowed";
   const ACCENT_PROPERTIES = ["--uw-custom-accent", "--uw-custom-hover", "--uw-custom-selected"];
@@ -190,6 +191,9 @@
        widget and full list share the same row components. */
     :host(d2l-w2d-collections) .d2l-w2d-flex {
       border-bottom-color: var(--uw-border) !important;
+    }
+    :host(d2l-w2d-collections) .d2l-w2d-collection-fixed {
+      background-color: var(--uw-surface) !important;
     }
     :host(d2l-w2d-list) d2l-list > [role="row"] {
       --d2l-list-item-content-text-color: var(--uw-text) !important;
@@ -523,6 +527,7 @@
       root.removeAttribute(CONTRAST_ATTRIBUTE);
       root.removeAttribute(MATERIALS_ATTRIBUTE);
       root.removeAttribute(READER_ATTRIBUTE);
+      root.removeAttribute(WIDGET_ATTRIBUTE);
       clearAccent();
     }
 
@@ -588,7 +593,7 @@
         rootObserver = new win.MutationObserver(update);
         rootObserver.observe(root, { attributes: true, attributeFilter: [
           NATIVE_ATTRIBUTE, THEME_ATTRIBUTE, EDITOR_ATTRIBUTE, CONTRAST_ATTRIBUTE,
-          MATERIALS_ATTRIBUTE, READER_ATTRIBUTE
+          MATERIALS_ATTRIBUTE, READER_ATTRIBUTE, WIDGET_ATTRIBUTE
         ] });
       }
 
@@ -641,6 +646,10 @@
       }
 
       if (root.hasAttribute(EDITOR_ATTRIBUTE)) root.removeAttribute(EDITOR_ATTRIBUTE);
+      // Custom homepage widgets are embedded in a card, not a page surface.
+      const customWidget = win !== win.top &&
+        /^\/d2l\/lp\/customwidgets\/\d+\/frame\/\d+\/?$/i.test(win.location.pathname);
+      root.toggleAttribute(WIDGET_ATTRIBUTE, customWidget);
       const currentNative = root.getAttribute(NATIVE_ATTRIBUTE);
       if (!ownsNative || currentNative !== "dark") originalNative = currentNative;
       ownsNative = true;

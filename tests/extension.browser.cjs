@@ -161,6 +161,33 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     const second = await context.newPage();
     await second.goto(hdsb + "/d2l/le/content/123/Home");
     await expectTheme(second, "github");
+    await context.route(hdsb + "/d2l/lp/customwidgets/**", route => route.fulfill({
+      contentType: "text/html", body: '<!doctype html><body style="background:white;color:#202122"><p>Tech Support</p></body>'
+    }));
+    await second.evaluate(() => {
+      const widget = document.createElement("div");
+      widget.className = "d2l-widget d2l-custom-widget";
+      const frame = document.createElement("iframe");
+      frame.id = "tech-support";
+      frame.src = "/d2l/lp/customwidgets/123/frame/456?d2l_body_type=3";
+      widget.append(frame);
+      document.body.append(widget);
+    });
+    async function expectWidgetBackground(color) {
+      await second.waitForFunction(expected => {
+        const document = window.document.querySelector("#tech-support")?.contentDocument;
+        return document?.body && [document.documentElement, document.body]
+          .every(element => document.defaultView.getComputedStyle(element).backgroundColor === expected);
+      }, color);
+    }
+    await expectWidgetBackground("rgb(22, 27, 34)");
+    await popup.locator('input[value="site"]').check();
+    await second.waitForFunction(() => {
+      const root = document.querySelector("#tech-support").contentDocument.documentElement;
+      return !root.hasAttribute("data-uw-learn-widget") && !root.hasAttribute("data-uw-learn-theme");
+    });
+    await popup.locator('input[value="github"]').check();
+    await expectWidgetBackground("rgb(22, 27, 34)");
     await popup.locator("#customization summary").click();
     // Embedded course materials are opt-in and independent from the shell.
     await context.route(hdsb + "/content/enforced/**", route => route.fulfill({
@@ -213,6 +240,7 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     await popup.locator('input[value="oled"]').check();
     await expectTheme(page, "oled");
     await expectTheme(second, "oled");
+    await expectWidgetBackground("rgb(16, 16, 16)");
     await second.goto(hdsb + "/d2l/lms/quizzing/user/quiz_attempt.d2l");
     await expectTheme(second, null);
     await second.goto(hdsb + "/d2l/login?sessionExpired=0");

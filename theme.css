@@ -130,6 +130,10 @@ html[data-uw-learn-theme] {
 }
 
 html[data-uw-learn-theme] .d2l-widget { --uw-tabs-background: var(--uw-surface); }
+html[data-uw-learn-theme][data-uw-learn-widget] { --uw-page: var(--uw-surface); }
+html[data-uw-learn-theme] .d2l-custom-widget iframe[src^="/d2l/lp/customwidgets/"] {
+  background-color: var(--uw-surface) !important;
+}
 
 /* Page layouts. Rich-text and file-viewer document frames have their own
    policy in the controller, so these rules apply to the application shell. */
