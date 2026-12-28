@@ -11,6 +11,7 @@
   const CONTRAST_ATTRIBUTE = "data-uw-learn-contrast";
   const MATERIALS_ATTRIBUTE = "data-uw-learn-materials";
   const READER_ATTRIBUTE = "data-uw-learn-reader";
+  const WIDGET_ATTRIBUTE = "data-uw-learn-widget";
   const PDF_FRAME = ".d2l-fileviewer-rendered-pdf";
   const MATERIAL_FRAME = ".d2l-iframe-fit-user-content, .d2l-iframe-context-provider-allowed";
   const ACCENT_PROPERTIES = ["--uw-custom-accent", "--uw-custom-hover", "--uw-custom-selected"];
@@ -186,8 +187,34 @@
     :host .d2l-menu-item:hover {
       background-color: var(--uw-hover) !important;
     }
+    /* Work To Do uses legacy list-item variables inside nested roots. The
+       widget and full list share the same row components. */
+    :host(d2l-w2d-collections) .d2l-w2d-flex {
+      border-bottom-color: var(--uw-border) !important;
+    }
+    :host(d2l-w2d-collections) .d2l-w2d-collection-fixed {
+      background-color: var(--uw-surface) !important;
+    }
+    :host(d2l-w2d-list) d2l-list > [role="row"] {
+      --d2l-list-item-content-text-color: var(--uw-text) !important;
+      --d2l-list-item-content-text-secondary-color: var(--uw-subtle) !important;
+    }
+    :host(d2l-w2d-list) d2l-list > [role="row"]:is(:hover, :focus-within) {
+      --d2l-list-item-content-text-color: var(--uw-link-hover) !important;
+    }
+    :host(d2l-w2d-attribute-list) {
+      color: var(--uw-subtle) !important;
+    }
+    :host(d2l-w2d-attribute-list) #d2l-w2d-due-date {
+      color: var(--uw-subtle) !important;
+    }
     :host(d2l-empty-state-simple),
     :host(d2l-empty-state-simple) .state-container {
+      background-color: var(--uw-page) !important;
+      color: var(--uw-text) !important;
+      border-color: var(--uw-border) !important;
+    }
+    :host(d2l-custom-my-courses-in-other-orgs) .d2l-msg-container {
       background-color: var(--uw-page) !important;
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
@@ -285,6 +312,7 @@
     let probeUntil = 0;
     let lastReconcile = 0;
     let disposed = false;
+    let shadowBridgeAvailable = false;
 
     function applySheet(shadow) {
       if (shadow.host?.localName.startsWith("d2l-") && !shadow.adoptedStyleSheets.includes(sheet)) {
@@ -297,7 +325,7 @@
       if (shadow) {
         pendingHosts.delete(host);
         observe(shadow);
-      } else if (host.localName.includes("-") && !pendingHosts.has(host)) {
+      } else if (!shadowBridgeAvailable && host.localName.includes("-") && !pendingHosts.has(host)) {
         pendingHosts.add(host);
         watchDefinition(host.localName);
         startProbe();
@@ -309,6 +337,7 @@
       if (tree.nodeType === 1) {
         visited.add(tree);
         inspect(tree);
+        if (!tree.childElementCount) return;
       }
       for (const element of tree.querySelectorAll("*")) {
         if (visited.has(element)) continue;
@@ -345,11 +374,24 @@
       for (const name of watchedDefinitions) requestDefinition(name);
     }
 
+    function onShadowAttached(event) {
+      const host = event.composedPath()[0];
+      if (host?.nodeType === 1 && host.isConnected && host.ownerDocument === document && host.shadowRoot) inspect(host);
+    }
+
+    function onShadowBridgeReady() {
+      shadowBridgeAvailable = true;
+      checkPending();
+      pendingHosts.clear();
+      watchedDefinitions.clear();
+      if (frame !== null) win.cancelAnimationFrame(frame);
+      frame = null;
+    }
+
     // Attaching a shadow root to an existing host does not create a mutation
-    // in its parent tree. Probe newly seen hosts during hydration, then use
-    // a lightweight check of only the remaining candidates.
+    // in its parent tree. Probe only when the page-world bridge is unavailable.
     function startProbe() {
-      if (!pendingHosts.size || document.hidden || frame !== null) return;
+      if (shadowBridgeAvailable || !pendingHosts.size || document.hidden || frame !== null) return;
       probeUntil = win.performance.now() + 750;
       frame = win.requestAnimationFrame(function probe() {
         checkPending();
@@ -398,8 +440,8 @@
       discover(tree);
     }
 
-    // Reconcile infrequently to cover unusual hosts, replaced component
-    // stylesheets and open shadow roots that appeared without notification.
+    // Keep a periodic recovery scan only for documents where the page-world
+    // attachment bridge is unavailable.
     function reconcile() {
       lastReconcile = win.performance.now();
       prune();
@@ -412,7 +454,7 @@
     function maintain() {
       checkPending();
       for (const tree of observers.keys()) applySheet(tree);
-      if (win.performance.now() - lastReconcile >= 10000) reconcile();
+      if (!shadowBridgeAvailable && win.performance.now() - lastReconcile >= 10000) reconcile();
     }
 
     // Brightspace caches the surrounding background on each tabs host at
@@ -441,6 +483,8 @@
       if (frame !== null) win.cancelAnimationFrame(frame);
       document.removeEventListener("uw-eclipse:definition-ready", onDefinitionReady);
       document.removeEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+      document.removeEventListener("uw-eclipse:shadow-attached", onShadowAttached, true);
+      document.removeEventListener("uw-eclipse:shadow-bridge-ready", onShadowBridgeReady);
       const trees = [...observers.keys()];
       for (const [tree, observer] of observers) removeRoot(tree, observer);
       restoreTabBackgrounds(trees);
@@ -450,6 +494,9 @@
 
     document.addEventListener("uw-eclipse:definition-ready", onDefinitionReady);
     document.addEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+    document.addEventListener("uw-eclipse:shadow-attached", onShadowAttached, true);
+    document.addEventListener("uw-eclipse:shadow-bridge-ready", onShadowBridgeReady);
+    document.dispatchEvent(new win.Event("uw-eclipse:request-shadow-bridge"));
     observe(document);
     lastReconcile = win.performance.now();
     return { reconcile, maintain, dispose };
@@ -485,6 +532,7 @@
       root.removeAttribute(CONTRAST_ATTRIBUTE);
       root.removeAttribute(MATERIALS_ATTRIBUTE);
       root.removeAttribute(READER_ATTRIBUTE);
+      root.removeAttribute(WIDGET_ATTRIBUTE);
       clearAccent();
     }
 
@@ -550,7 +598,7 @@
         rootObserver = new win.MutationObserver(update);
         rootObserver.observe(root, { attributes: true, attributeFilter: [
           NATIVE_ATTRIBUTE, THEME_ATTRIBUTE, EDITOR_ATTRIBUTE, CONTRAST_ATTRIBUTE,
-          MATERIALS_ATTRIBUTE, READER_ATTRIBUTE
+          MATERIALS_ATTRIBUTE, READER_ATTRIBUTE, WIDGET_ATTRIBUTE
         ] });
       }
 
@@ -603,6 +651,10 @@
       }
 
       if (root.hasAttribute(EDITOR_ATTRIBUTE)) root.removeAttribute(EDITOR_ATTRIBUTE);
+      // Custom homepage widgets are embedded in a card, not a page surface.
+      const customWidget = win !== win.top &&
+        /^\/d2l\/lp\/customwidgets\/\d+\/frame\/\d+\/?$/i.test(win.location.pathname);
+      root.toggleAttribute(WIDGET_ATTRIBUTE, customWidget);
       const currentNative = root.getAttribute(NATIVE_ATTRIBUTE);
       if (!ownsNative || currentNative !== "dark") originalNative = currentNative;
       ownsNative = true;
@@ -638,7 +690,10 @@
 
     function refreshRendered() {
       update();
-      shadowCompatibility?.maintain();
+      // One final discovery at parser completion also covers declarative
+      // shadow roots that did not pass through Element.attachShadow().
+      if (document.readyState === "interactive") shadowCompatibility?.reconcile();
+      else shadowCompatibility?.maintain();
     }
 
     function onDocumentChanges(records) {

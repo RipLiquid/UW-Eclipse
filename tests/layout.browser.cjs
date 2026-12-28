@@ -398,13 +398,13 @@ async function testAutomaticAppearance(browser) {
   console.log("Automatic theme content integration, shared preferences, reload, exclusions, and scheduled boundaries passed");
 }
 
-async function testDynamicRendering(browser) {
+async function testDynamicRendering(browser, origin = "https://learn.uwaterloo.ca") {
   const page = await browser.newPage();
-  await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({
+  await page.route(origin + "/**", route => route.fulfill({
     contentType: "text/html", body: `<!doctype html><html><head><style>body{background:white}.d2l-widget{background:#fff}${css}</style></head><body></body></html>`
   }));
   await page.addInitScript({ content: definitions });
-  await page.goto("https://learn.uwaterloo.ca/d2l/home");
+  await page.goto(origin + "/d2l/home");
 
   // The real extension runs in an isolated JavaScript world while LEARN's
   // custom elements are defined and rendered by scripts in the page world.
@@ -431,6 +431,17 @@ async function testDynamicRendering(browser) {
   await page.waitForTimeout(1800);
   assert.equal(await extensionEvaluate("assessmentQueries"), 0, "Idle top-level theme must not rescan assessment markers");
   console.log("No repeated assessment selector scans during 1.8 seconds of idle time");
+  // Advance the controller clock past the old whole-document recovery interval
+  // without holding the test open for ten seconds.
+  await extensionEvaluate(`window.fullScans = 0;
+    const nativeQueryAll = document.querySelectorAll.bind(document);
+    document.querySelectorAll = selector => { if (selector === '*') fullScans++; return nativeQueryAll(selector); };
+    window.originalNow = performance.now.bind(performance);
+    performance.now = () => window.originalNow() + 11000;`);
+  await page.waitForTimeout(850);
+  assert.equal(await extensionEvaluate("fullScans"), 0, "Active attachment bridge must avoid idle document scans");
+  await extensionEvaluate("performance.now = window.originalNow; delete window.originalNow");
+  console.log(`No idle whole-document shadow scans on ${origin}`);
 
   await page.evaluate(() => {
     window.nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -476,10 +487,19 @@ async function testDynamicRendering(browser) {
     const deferred = document.createElement("d2l-deferred-card");
     document.body.append(deferred);
     await nextFrame();
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise(resolve => setTimeout(resolve, 900));
     deferred.attachShadow({ mode: "open" }).innerHTML = cardStyle;
     await nextFrame();
     const deferredColor = cardColor(deferred);
+
+    const lateContainer = document.createElement("div");
+    document.body.append(lateContainer);
+    await nextFrame();
+    lateContainer.attachShadow({ mode: "open" });
+    const lateNested = document.createElement("d2l-card");
+    lateContainer.shadowRoot.append(lateNested);
+    await nextFrame();
+    const lateNestedColor = cardColor(lateNested);
 
     const spinner = document.createElement("d2l-loading-spinner");
     spinner.attachShadow({ mode: "open" }).innerHTML = `
@@ -497,17 +517,77 @@ async function testDynamicRendering(browser) {
     wrapper.shadowRoot.append(nested);
     await nextFrame();
     const reattachedColor = cardColor(nested);
-    return { times, nestedColor, upgradedColor, deferredColor, spinnerColors, detachedSheets, reattachedColor };
+    return { times, nestedColor, upgradedColor, deferredColor, lateNestedColor, spinnerColors, detachedSheets, reattachedColor };
   });
   const dark = "rgb(22, 27, 34)";
   for (const sample of result.times) assert.equal(sample.color, dark, "Late course card must be dark on its first animation frame");
-  for (const state of ["nestedColor", "upgradedColor", "deferredColor", "reattachedColor"]) {
+  for (const state of ["nestedColor", "upgradedColor", "deferredColor", "lateNestedColor", "reattachedColor"]) {
     assert.equal(result[state], dark, state);
   }
   assert.deepEqual(result.spinnerColors, ["rgb(28, 33, 40)", "rgb(88, 166, 255)", "rgb(28, 33, 40)", "rgb(48, 54, 61)"]);
   assert.equal(result.detachedSheets, 0);
   console.log(`Late course cards styled by first frame in ${result.times.map(sample => sample.milliseconds).join(", ")} ms`);
   console.log("Nested, upgraded, deferred and reattached roots plus dark spinner passed");
+
+  const todoColors = await page.evaluate(async () => {
+    const collection = document.createElement("d2l-w2d-collections");
+    const collectionRoot = collection.attachShadow({ mode: "open" });
+    collectionRoot.innerHTML = '<style>.d2l-w2d-flex{border-bottom:2px solid #cdd5dc}.d2l-w2d-collection-fixed{background:white}</style><div class="d2l-w2d-flex">Overdue</div><div class="d2l-w2d-collection-fixed"></div>';
+    const widget = document.createElement("d2l-w2d-list");
+    const widgetRoot = widget.attachShadow({ mode: "open" });
+    widgetRoot.innerHTML = '<d2l-list><d2l-w2d-list-item-assignment role="row" action-href="/d2l/home"></d2l-w2d-list-item-assignment></d2l-list>';
+    const row = widgetRoot.querySelector("[role=row]");
+    const rowRoot = row.attachShadow({ mode: "open" });
+    rowRoot.innerHTML = `<style>
+      :host([action-href]) { --d2l-list-item-content-text-color: #202122; }
+      .title { color: var(--d2l-list-item-content-text-color); }
+      .secondary { color: var(--d2l-list-item-content-text-secondary-color, #494c4e); }
+    </style><div class="title">Assignment</div><div class="secondary"><d2l-w2d-attribute-list></d2l-w2d-attribute-list></div>`;
+    const metadata = rowRoot.querySelector("d2l-w2d-attribute-list");
+    metadata.attachShadow({ mode: "open" }).innerHTML = '<span id="d2l-w2d-due-date">Due Oct 6</span><span> · Mathematics</span>';
+    collectionRoot.append(widget);
+    document.body.append(collection);
+    window.todoColors = () => [
+      getComputedStyle(rowRoot.querySelector(".title")).color,
+      getComputedStyle(rowRoot.querySelector(".secondary")).color,
+      getComputedStyle(metadata.shadowRoot.querySelector("#d2l-w2d-due-date")).color,
+      getComputedStyle(collectionRoot.querySelector(".d2l-w2d-flex")).borderBottomColor,
+      getComputedStyle(collectionRoot.querySelector(".d2l-w2d-collection-fixed")).backgroundColor
+    ];
+    await nextFrame();
+    return todoColors();
+  });
+  assert.deepEqual(todoColors, ["rgb(230, 237, 243)", "rgb(177, 186, 196)", "rgb(177, 186, 196)", "rgb(48, 54, 61)", "rgb(22, 27, 34)"]);
+  await extensionEvaluate("controller.setTheme('oled')");
+  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(230, 230, 230)", "rgb(188, 188, 188)", "rgb(188, 188, 188)", "rgb(54, 54, 54)", "rgb(16, 16, 16)"]);
+  await extensionEvaluate("controller.setTheme('site')");
+  assert.deepEqual(await page.evaluate(() => todoColors()), ["rgb(32, 33, 34)", "rgb(73, 76, 78)", "rgb(73, 76, 78)", "rgb(205, 213, 220)", "rgb(255, 255, 255)"]);
+  await extensionEvaluate("controller.setTheme('github')");
+  console.log(`Work To Do title and due-date contrast passed on ${origin}`);
+
+  const otherOrgColors = await page.evaluate(async () => {
+    const widget = document.createElement("d2l-custom-my-courses-in-other-orgs");
+    const shadow = widget.attachShadow({ mode: "open" });
+    shadow.innerHTML = `<style>
+      .d2l-msg-container {background:#f8fafd;color:#202122;border:1px solid #cdd5dc;border-radius:8px}
+      .d2l-msg-container-text {padding:40px}
+    </style><div class="d2l-msg-container"><div class="d2l-msg-container-inner"><div class="d2l-msg-container-text">No courses in other organizations.</div></div></div>`;
+    document.body.append(widget);
+    window.otherOrgColors = () => {
+      const message = getComputedStyle(shadow.querySelector(".d2l-msg-container"));
+      const text = getComputedStyle(shadow.querySelector(".d2l-msg-container-text"));
+      return [message.backgroundColor, text.color, message.borderColor, message.borderRadius, text.padding];
+    };
+    await nextFrame();
+    return otherOrgColors();
+  });
+  assert.deepEqual(otherOrgColors, ["rgb(13, 17, 23)", "rgb(230, 237, 243)", "rgb(48, 54, 61)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('oled')");
+  assert.deepEqual(await page.evaluate(() => otherOrgColors()), ["rgb(0, 0, 0)", "rgb(230, 230, 230)", "rgb(54, 54, 54)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('site')");
+  assert.deepEqual(await page.evaluate(() => otherOrgColors()), ["rgb(248, 250, 253)", "rgb(32, 33, 34)", "rgb(205, 213, 220)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('github')");
+  console.log("Other organizations message colors and original dimensions passed");
 
   const tabColors = await page.evaluate(async () => {
     const container = document.createElement("div");
@@ -646,6 +726,7 @@ async function testDynamicRendering(browser) {
     await testPopup(browser);
     await testAutomaticAppearance(browser);
     await testDynamicRendering(browser);
+    await testDynamicRendering(browser, "https://hdsb.elearningontario.ca");
   } finally {
     await browser.close();
   }
