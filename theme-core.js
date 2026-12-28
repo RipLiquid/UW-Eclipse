@@ -186,6 +186,24 @@
     :host .d2l-menu-item:hover {
       background-color: var(--uw-hover) !important;
     }
+    /* Work To Do uses legacy list-item variables inside nested roots. The
+       widget and full list share the same row components. */
+    :host(d2l-w2d-collections) .d2l-w2d-flex {
+      border-bottom-color: var(--uw-border) !important;
+    }
+    :host(d2l-w2d-list) d2l-list > [role="row"] {
+      --d2l-list-item-content-text-color: var(--uw-text) !important;
+      --d2l-list-item-content-text-secondary-color: var(--uw-subtle) !important;
+    }
+    :host(d2l-w2d-list) d2l-list > [role="row"]:is(:hover, :focus-within) {
+      --d2l-list-item-content-text-color: var(--uw-link-hover) !important;
+    }
+    :host(d2l-w2d-attribute-list) {
+      color: var(--uw-subtle) !important;
+    }
+    :host(d2l-w2d-attribute-list) #d2l-w2d-due-date {
+      color: var(--uw-subtle) !important;
+    }
     :host(d2l-empty-state-simple),
     :host(d2l-empty-state-simple) .state-container {
       background-color: var(--uw-page) !important;
