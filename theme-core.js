@@ -285,6 +285,7 @@
     let probeUntil = 0;
     let lastReconcile = 0;
     let disposed = false;
+    let shadowBridgeAvailable = false;
 
     function applySheet(shadow) {
       if (shadow.host?.localName.startsWith("d2l-") && !shadow.adoptedStyleSheets.includes(sheet)) {
@@ -297,7 +298,7 @@
       if (shadow) {
         pendingHosts.delete(host);
         observe(shadow);
-      } else if (host.localName.includes("-") && !pendingHosts.has(host)) {
+      } else if (!shadowBridgeAvailable && host.localName.includes("-") && !pendingHosts.has(host)) {
         pendingHosts.add(host);
         watchDefinition(host.localName);
         startProbe();
@@ -309,6 +310,7 @@
       if (tree.nodeType === 1) {
         visited.add(tree);
         inspect(tree);
+        if (!tree.childElementCount) return;
       }
       for (const element of tree.querySelectorAll("*")) {
         if (visited.has(element)) continue;
@@ -345,11 +347,24 @@
       for (const name of watchedDefinitions) requestDefinition(name);
     }
 
+    function onShadowAttached(event) {
+      const host = event.composedPath()[0];
+      if (host?.nodeType === 1 && host.isConnected && host.ownerDocument === document && host.shadowRoot) inspect(host);
+    }
+
+    function onShadowBridgeReady() {
+      shadowBridgeAvailable = true;
+      checkPending();
+      pendingHosts.clear();
+      watchedDefinitions.clear();
+      if (frame !== null) win.cancelAnimationFrame(frame);
+      frame = null;
+    }
+
     // Attaching a shadow root to an existing host does not create a mutation
-    // in its parent tree. Probe newly seen hosts during hydration, then use
-    // a lightweight check of only the remaining candidates.
+    // in its parent tree. Probe only when the page-world bridge is unavailable.
     function startProbe() {
-      if (!pendingHosts.size || document.hidden || frame !== null) return;
+      if (shadowBridgeAvailable || !pendingHosts.size || document.hidden || frame !== null) return;
       probeUntil = win.performance.now() + 750;
       frame = win.requestAnimationFrame(function probe() {
         checkPending();
@@ -398,8 +413,8 @@
       discover(tree);
     }
 
-    // Reconcile infrequently to cover unusual hosts, replaced component
-    // stylesheets and open shadow roots that appeared without notification.
+    // Keep a periodic recovery scan only for documents where the page-world
+    // attachment bridge is unavailable.
     function reconcile() {
       lastReconcile = win.performance.now();
       prune();
@@ -412,7 +427,7 @@
     function maintain() {
       checkPending();
       for (const tree of observers.keys()) applySheet(tree);
-      if (win.performance.now() - lastReconcile >= 10000) reconcile();
+      if (!shadowBridgeAvailable && win.performance.now() - lastReconcile >= 10000) reconcile();
     }
 
     // Brightspace caches the surrounding background on each tabs host at
@@ -441,6 +456,8 @@
       if (frame !== null) win.cancelAnimationFrame(frame);
       document.removeEventListener("uw-eclipse:definition-ready", onDefinitionReady);
       document.removeEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+      document.removeEventListener("uw-eclipse:shadow-attached", onShadowAttached, true);
+      document.removeEventListener("uw-eclipse:shadow-bridge-ready", onShadowBridgeReady);
       const trees = [...observers.keys()];
       for (const [tree, observer] of observers) removeRoot(tree, observer);
       restoreTabBackgrounds(trees);
@@ -450,6 +467,9 @@
 
     document.addEventListener("uw-eclipse:definition-ready", onDefinitionReady);
     document.addEventListener("uw-eclipse:definition-bridge-ready", onBridgeReady);
+    document.addEventListener("uw-eclipse:shadow-attached", onShadowAttached, true);
+    document.addEventListener("uw-eclipse:shadow-bridge-ready", onShadowBridgeReady);
+    document.dispatchEvent(new win.Event("uw-eclipse:request-shadow-bridge"));
     observe(document);
     lastReconcile = win.performance.now();
     return { reconcile, maintain, dispose };
@@ -638,7 +658,10 @@
 
     function refreshRendered() {
       update();
-      shadowCompatibility?.maintain();
+      // One final discovery at parser completion also covers declarative
+      // shadow roots that did not pass through Element.attachShadow().
+      if (document.readyState === "interactive") shadowCompatibility?.reconcile();
+      else shadowCompatibility?.maintain();
     }
 
     function onDocumentChanges(records) {

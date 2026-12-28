@@ -398,13 +398,13 @@ async function testAutomaticAppearance(browser) {
   console.log("Automatic theme content integration, shared preferences, reload, exclusions, and scheduled boundaries passed");
 }
 
-async function testDynamicRendering(browser) {
+async function testDynamicRendering(browser, origin = "https://learn.uwaterloo.ca") {
   const page = await browser.newPage();
-  await page.route("https://learn.uwaterloo.ca/**", route => route.fulfill({
+  await page.route(origin + "/**", route => route.fulfill({
     contentType: "text/html", body: `<!doctype html><html><head><style>body{background:white}.d2l-widget{background:#fff}${css}</style></head><body></body></html>`
   }));
   await page.addInitScript({ content: definitions });
-  await page.goto("https://learn.uwaterloo.ca/d2l/home");
+  await page.goto(origin + "/d2l/home");
 
   // The real extension runs in an isolated JavaScript world while LEARN's
   // custom elements are defined and rendered by scripts in the page world.
@@ -431,6 +431,17 @@ async function testDynamicRendering(browser) {
   await page.waitForTimeout(1800);
   assert.equal(await extensionEvaluate("assessmentQueries"), 0, "Idle top-level theme must not rescan assessment markers");
   console.log("No repeated assessment selector scans during 1.8 seconds of idle time");
+  // Advance the controller clock past the old whole-document recovery interval
+  // without holding the test open for ten seconds.
+  await extensionEvaluate(`window.fullScans = 0;
+    const nativeQueryAll = document.querySelectorAll.bind(document);
+    document.querySelectorAll = selector => { if (selector === '*') fullScans++; return nativeQueryAll(selector); };
+    const originalNow = performance.now.bind(performance);
+    performance.now = () => originalNow() + 11000;`);
+  await page.waitForTimeout(850);
+  assert.equal(await extensionEvaluate("fullScans"), 0, "Active attachment bridge must avoid idle document scans");
+  await extensionEvaluate("performance.now = originalNow");
+  console.log(`No idle whole-document shadow scans on ${origin}`);
 
   await page.evaluate(() => {
     window.nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -476,10 +487,19 @@ async function testDynamicRendering(browser) {
     const deferred = document.createElement("d2l-deferred-card");
     document.body.append(deferred);
     await nextFrame();
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise(resolve => setTimeout(resolve, 900));
     deferred.attachShadow({ mode: "open" }).innerHTML = cardStyle;
     await nextFrame();
     const deferredColor = cardColor(deferred);
+
+    const lateContainer = document.createElement("div");
+    document.body.append(lateContainer);
+    await nextFrame();
+    lateContainer.attachShadow({ mode: "open" });
+    const lateNested = document.createElement("d2l-card");
+    lateContainer.shadowRoot.append(lateNested);
+    await nextFrame();
+    const lateNestedColor = cardColor(lateNested);
 
     const spinner = document.createElement("d2l-loading-spinner");
     spinner.attachShadow({ mode: "open" }).innerHTML = `
@@ -497,11 +517,11 @@ async function testDynamicRendering(browser) {
     wrapper.shadowRoot.append(nested);
     await nextFrame();
     const reattachedColor = cardColor(nested);
-    return { times, nestedColor, upgradedColor, deferredColor, spinnerColors, detachedSheets, reattachedColor };
+    return { times, nestedColor, upgradedColor, deferredColor, lateNestedColor, spinnerColors, detachedSheets, reattachedColor };
   });
   const dark = "rgb(22, 27, 34)";
   for (const sample of result.times) assert.equal(sample.color, dark, "Late course card must be dark on its first animation frame");
-  for (const state of ["nestedColor", "upgradedColor", "deferredColor", "reattachedColor"]) {
+  for (const state of ["nestedColor", "upgradedColor", "deferredColor", "lateNestedColor", "reattachedColor"]) {
     assert.equal(result[state], dark, state);
   }
   assert.deepEqual(result.spinnerColors, ["rgb(28, 33, 40)", "rgb(88, 166, 255)", "rgb(28, 33, 40)", "rgb(48, 54, 61)"]);
@@ -646,6 +666,7 @@ async function testDynamicRendering(browser) {
     await testPopup(browser);
     await testAutomaticAppearance(browser);
     await testDynamicRendering(browser);
+    await testDynamicRendering(browser, "https://hdsb.elearningontario.ca");
   } finally {
     await browser.close();
   }
