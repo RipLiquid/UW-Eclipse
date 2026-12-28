@@ -214,6 +214,11 @@
       color: var(--uw-text) !important;
       border-color: var(--uw-border) !important;
     }
+    :host(d2l-custom-my-courses-in-other-orgs) .d2l-msg-container {
+      background-color: var(--uw-page) !important;
+      color: var(--uw-text) !important;
+      border-color: var(--uw-border) !important;
+    }
     :host(d2l-html-block) a:not([style]) {
       color: var(--uw-link) !important;
       text-decoration: underline;

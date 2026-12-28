@@ -565,6 +565,30 @@ async function testDynamicRendering(browser, origin = "https://learn.uwaterloo.c
   await extensionEvaluate("controller.setTheme('github')");
   console.log(`Work To Do title and due-date contrast passed on ${origin}`);
 
+  const otherOrgColors = await page.evaluate(async () => {
+    const widget = document.createElement("d2l-custom-my-courses-in-other-orgs");
+    const shadow = widget.attachShadow({ mode: "open" });
+    shadow.innerHTML = `<style>
+      .d2l-msg-container {background:#f8fafd;color:#202122;border:1px solid #cdd5dc;border-radius:8px}
+      .d2l-msg-container-text {padding:40px}
+    </style><div class="d2l-msg-container"><div class="d2l-msg-container-inner"><div class="d2l-msg-container-text">No courses in other organizations.</div></div></div>`;
+    document.body.append(widget);
+    window.otherOrgColors = () => {
+      const message = getComputedStyle(shadow.querySelector(".d2l-msg-container"));
+      const text = getComputedStyle(shadow.querySelector(".d2l-msg-container-text"));
+      return [message.backgroundColor, text.color, message.borderColor, message.borderRadius, text.padding];
+    };
+    await nextFrame();
+    return otherOrgColors();
+  });
+  assert.deepEqual(otherOrgColors, ["rgb(13, 17, 23)", "rgb(230, 237, 243)", "rgb(48, 54, 61)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('oled')");
+  assert.deepEqual(await page.evaluate(() => otherOrgColors()), ["rgb(0, 0, 0)", "rgb(230, 230, 230)", "rgb(54, 54, 54)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('site')");
+  assert.deepEqual(await page.evaluate(() => otherOrgColors()), ["rgb(248, 250, 253)", "rgb(32, 33, 34)", "rgb(205, 213, 220)", "8px", "40px"]);
+  await extensionEvaluate("controller.setTheme('github')");
+  console.log("Other organizations message colors and original dimensions passed");
+
   const tabColors = await page.evaluate(async () => {
     const container = document.createElement("div");
     container.className = "d2l-widget";
