@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { DEFAULT_APPEARANCE, ACCENT_PRESETS, normalizeAppearance, readableAccent, accentSelection, resolveAppearance, createAppearanceScheduler } = require("../appearance.js");
+const { DEFAULT_APPEARANCE, ACCENT_PRESETS, PALETTES, themePalette, normalizeAppearance, readableAccent, accentSelection, resolveAppearance, createAppearanceScheduler } = require("../appearance.js");
 
 const at = (hour, minute = 0) => new Date(2026, 11, 22, hour, minute);
 
@@ -59,6 +59,29 @@ test("system appearance follows light and dark using the selected palette", () =
   const preferences = { ...DEFAULT_APPEARANCE, automation: "system", mode: "oled" };
   assert.equal(resolveAppearance(preferences, true, at(12)), "oled");
   assert.equal(resolveAppearance(preferences, false, at(12)), "site");
+});
+
+test("presets and customized colors maintain contrast and validate stored values", () => {
+  const luminance = hex => hex.slice(1).match(/../g).map(channel => {
+    const value = parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }).reduce((sum, value, index) => sum + value * [0.2126, 0.7152, 0.0722][index], 0);
+  for (const mode of Object.keys(PALETTES)) {
+    const preset = themePalette({ mode });
+    assert.equal(preset.page, PALETTES[mode].page);
+    assert.equal(resolveAppearance({ mode, automation: "system" }, true), mode);
+    for (const custom of [{}, { background: "#ffffff", text: "#000000", accent: "#000000" }, { background: "#250080", text: "#ff0000", accent: "#0000ff" }]) {
+      const palette = themePalette({ mode, ...custom });
+      assert.ok(luminance(palette.page) <= 0.045);
+      for (const background of [palette.hover, palette.selected]) {
+        for (const foreground of [palette.text, palette.subtle, palette.muted, palette.accent]) {
+          assert.ok((luminance(foreground) + 0.05) / (luminance(background) + 0.05) >= 4.5);
+        }
+      }
+    }
+  }
+  assert.equal(normalizeAppearance({ background: "red", text: "#123" }).background, null);
+  assert.equal(normalizeAppearance({ background: "#AABBCC", text: "#DEADBE" }).text, "#deadbe");
 });
 
 test("overnight and same-day schedules include start and exclude end", () => {

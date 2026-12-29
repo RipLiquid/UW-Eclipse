@@ -1,6 +1,6 @@
 "use strict";
 
-const { DEFAULT_APPEARANCE, ACCENT_PRESETS, normalizeAppearance, readableAccent, accentSelection, createAppearanceScheduler } = UWEclipseAppearance;
+const { DEFAULT_APPEARANCE, ACCENT_PRESETS, PALETTES, paletteFor, themePalette, normalizeAppearance, readableAccent, accentSelection, createAppearanceScheduler } = UWEclipseAppearance;
 const extensionApi = globalThis.browser ?? chrome;
 const options = [...document.querySelectorAll("input[name=mode]")];
 const switching = document.getElementById("switching");
@@ -18,6 +18,11 @@ const accentPicker = document.getElementById("accent-picker");
 const accentHex = document.getElementById("accent-hex");
 const applyAccent = document.getElementById("apply-accent");
 const accentFeedback = document.getElementById("accent-feedback");
+const backgroundPicker = document.getElementById("background-picker");
+const backgroundHex = document.getElementById("background-hex");
+const textPicker = document.getElementById("text-picker");
+const textHex = document.getElementById("text-hex");
+const paletteFeedback = document.getElementById("palette-feedback");
 const contrast = document.getElementById("high-contrast");
 const materialOptions = [...document.querySelectorAll("input[name=materials]")];
 const materialsDescription = document.getElementById("materials-description");
@@ -34,9 +39,9 @@ const presetButtons = Object.entries(ACCENT_PRESETS).map(([name, color]) => {
   presetContainer.append(button);
   return button;
 });
-const controls = [...options, ...automationOptions, start, end, ...presetButtons, accentPicker, accentHex, contrast, ...materialOptions, resetCustomization];
+const controls = [...options, ...automationOptions, start, end, ...presetButtons, accentPicker, accentHex, backgroundPicker, backgroundHex, textPicker, textHex, contrast, ...materialOptions, resetCustomization];
 const forcedColors = window.matchMedia("(forced-colors: active)");
-const names = { github: "GitHub Dark", oled: "OLED Dark", site: "Site default" };
+const names = { github: "GitHub Dark", oled: "OLED Dark", nord: "Nord", dracula: "Dracula", midnight: "Midnight", site: "Site default" };
 let preferences = DEFAULT_APPEARANCE;
 let currentPolicy;
 let currentTheme = preferences.mode;
@@ -71,8 +76,11 @@ function render(value) {
 }
 
 function renderCustomization() {
+  const base = paletteFor(preferences.mode);
   accentPicker.value = preferences.accent;
   accentHex.value = preferences.accent;
+  backgroundPicker.value = backgroundHex.value = preferences.background || base.page;
+  textPicker.value = textHex.value = preferences.text || base.text;
   contrast.checked = preferences.contrast === "high";
   materialOptions.find(option => option.value === preferences.materials).checked = true;
   materialsDescription.textContent = {
@@ -84,6 +92,14 @@ function renderCustomization() {
   updateAccentPreview();
 }
 
+function draftColors() {
+  const base = paletteFor(preferences.mode);
+  const values = [accentHex, backgroundHex, textHex].map(input => input.value.trim().toLowerCase());
+  if (!values.every(value => /^#[0-9a-f]{6}$/.test(value))) return null;
+  const [accent, background, text] = values;
+  return { ...preferences, accent, background: background === base.page ? null : background, text: text === base.text ? null : text };
+}
+
 function updateAccentPreview() {
   const value = accentHex.value.trim();
   const valid = /^#[0-9a-f]{6}$/i.test(value);
@@ -92,12 +108,19 @@ function updateAccentPreview() {
   root.style.setProperty("--popup-accent", accent);
   root.style.setProperty("--popup-accent-hover", accent === DEFAULT_APPEARANCE.accent ? "#84c4ff" : `color-mix(in srgb, ${accent} 75%, white)`);
   root.style.setProperty("--popup-selected", accent === DEFAULT_APPEARANCE.accent ? "#1f3450" : accentSelection(accent, "github"));
-  if (valid) accentHex.removeAttribute("aria-invalid");
-  else accentHex.setAttribute("aria-invalid", "true");
-  if (valid) accentPicker.value = value;
-  applyAccent.disabled = !valid || value.toLowerCase() === preferences.accent;
+  for (const [hex, picker] of [[accentHex, accentPicker], [backgroundHex, backgroundPicker], [textHex, textPicker]]) {
+    const validColor = /^#[0-9a-f]{6}$/i.test(hex.value.trim());
+    if (validColor) { hex.removeAttribute("aria-invalid"); picker.value = hex.value.trim(); }
+    else hex.setAttribute("aria-invalid", "true");
+  }
+  const draft = draftColors();
+  const palette = themePalette(draft || preferences);
+  for (const name of ["page", "text", "accent", "selected"]) root.style.setProperty(`--preview-${name}`, palette[name]);
+  applyAccent.disabled = !draft || ["accent", "background", "text"].every(key => draft[key] === preferences[key]);
   accentFeedback.textContent = !valid ? "Enter a hex colour like #58a6ff." : accent !== value.toLowerCase()
-    ? `Adjusted to ${accent} for readable contrast.` : "Colours adjust for readable contrast.";
+    ? `Adjusted to ${palette.accent} for readable contrast.` : palette.accent !== value.toLowerCase() ? `Adjusted to ${palette.accent} for readable contrast.` : "Colours adjust for readable contrast.";
+  paletteFeedback.textContent = !draft ? "Enter valid six-digit hex colours." : palette.page !== backgroundHex.value.toLowerCase() || palette.text !== textHex.value.toLowerCase()
+    ? `Adjusted for contrast: background ${palette.page}, text ${palette.text}.` : "Dark backgrounds and text adjust for readable contrast.";
 }
 
 function updateMessage() {
@@ -135,7 +158,8 @@ async function checkPage() {
 
 function setBusy(busy) {
   controls.forEach(control => { control.disabled = busy; });
-  applyAccent.disabled = busy || !/^#[0-9a-f]{6}$/i.test(accentHex.value.trim()) || accentHex.value.trim().toLowerCase() === preferences.accent;
+  if (busy) applyAccent.disabled = true;
+  else updateAccentPreview();
   automation.setAttribute("aria-disabled", String(busy));
   saveScheduleButton.disabled = busy || validationError || !scheduleChanged;
 }
@@ -166,27 +190,27 @@ async function save(next) {
 
 for (const option of options) {
   option.addEventListener("change", () => {
-    save({ ...preferences, mode: option.value });
+    const previousDefault = paletteFor(preferences.mode).accent;
+    const usesDefault = preferences.accent === previousDefault || (preferences.mode === "site" && Object.values(PALETTES).some(palette => palette.accent === preferences.accent));
+    const accent = option.value !== "site" && usesDefault ? paletteFor(option.value).accent : preferences.accent;
+    save({ ...preferences, mode: option.value, accent });
   });
 }
 
 for (const button of presetButtons) {
   button.addEventListener("click", () => save({ ...preferences, accent: button.dataset.accent }));
 }
-accentPicker.addEventListener("input", () => {
-  accentHex.value = accentPicker.value;
-  updateAccentPreview();
-});
-accentHex.addEventListener("input", updateAccentPreview);
-applyAccent.addEventListener("click", () => save(normalizeAppearance({ ...preferences, accent: accentHex.value.trim() })));
+for (const [hex, picker] of [[accentHex, accentPicker], [backgroundHex, backgroundPicker], [textHex, textPicker]]) {
+  picker.addEventListener("input", () => { hex.value = picker.value; updateAccentPreview(); });
+  hex.addEventListener("input", updateAccentPreview);
+  hex.addEventListener("keydown", event => { if (event.key === "Enter" && !applyAccent.disabled) applyAccent.click(); });
+}
+applyAccent.addEventListener("click", () => { const draft = draftColors(); if (draft) save(draft); });
 contrast.addEventListener("change", () => save({ ...preferences, contrast: contrast.checked ? "high" : "standard" }));
 for (const option of materialOptions) {
   option.addEventListener("change", () => save({ ...preferences, materials: option.value }));
 }
-resetCustomization.addEventListener("click", () => save({ ...preferences, accent: DEFAULT_APPEARANCE.accent, contrast: DEFAULT_APPEARANCE.contrast, materials: DEFAULT_APPEARANCE.materials }));
-accentHex.addEventListener("keydown", event => {
-  if (event.key === "Enter" && !applyAccent.disabled) applyAccent.click();
-});
+resetCustomization.addEventListener("click", () => save({ ...preferences, accent: paletteFor(preferences.mode).accent, background: null, text: null, contrast: DEFAULT_APPEARANCE.contrast, materials: DEFAULT_APPEARANCE.materials }));
 const customization = document.getElementById("customization");
 customization.addEventListener("toggle", () => {
   if (customization.open && document.documentElement.scrollHeight > innerHeight) customization.scrollIntoView({ block: "start" });
