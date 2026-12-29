@@ -44,6 +44,21 @@
         <span class="swatch oled" aria-hidden="true"><i></i><i></i><i></i></span>
         <span><strong>OLED Dark</strong><small>True black page background</small></span>
       </label>
+      <label class="theme-option">
+        <input type="radio" name="mode" value="nord">
+        <span class="swatch nord" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Nord</strong><small>Arctic blue-grey</small></span>
+      </label>
+      <label class="theme-option">
+        <input type="radio" name="mode" value="dracula">
+        <span class="swatch dracula" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Dracula</strong><small>Violet on charcoal</small></span>
+      </label>
+      <label class="theme-option">
+        <input type="radio" name="mode" value="midnight">
+        <span class="swatch midnight" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span><strong>Midnight</strong><small>Deep navy blue</small></span>
+      </label>
       <label class="theme-option" id="site-option">
         <input type="radio" name="mode" value="site">
         <span class="swatch site" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -61,10 +76,28 @@
             <div class="accent-inputs">
               <input type="color" id="accent-picker" value="#58a6ff" aria-label="Choose custom accent colour">
               <input type="text" id="accent-hex" value="#58a6ff" maxlength="7" spellcheck="false" aria-label="Hex accent colour" aria-describedby="accent-feedback">
-              <button type="button" id="apply-accent" disabled>Apply</button>
             </div>
             <p id="accent-feedback" aria-live="polite">Colours adjust for readable contrast.</p>
           </div>
+        </fieldset>
+        <fieldset>
+          <legend>Background and text</legend>
+          <div class="custom-accent color-row">
+            <label for="background-picker">Background colour</label>
+            <div class="accent-inputs">
+              <input type="color" id="background-picker" value="#0d1117" aria-label="Choose background colour">
+              <input type="text" id="background-hex" value="#0d1117" maxlength="7" spellcheck="false" aria-label="Hex background colour">
+            </div>
+          </div>
+          <div class="custom-accent color-row">
+            <label for="text-picker">Text colour</label>
+            <div class="accent-inputs">
+              <input type="color" id="text-picker" value="#e6edf3" aria-label="Choose text colour">
+              <input type="text" id="text-hex" value="#e6edf3" maxlength="7" spellcheck="false" aria-label="Hex text colour">
+            </div>
+          </div>
+          <p id="palette-feedback" aria-live="polite">Dark backgrounds and text adjust for readable contrast.</p>
+          <button class="reset-theme" type="button" id="apply-accent" disabled>Apply colours</button>
         </fieldset>
         <div class="accent-preview" aria-label="Theme preview">
           <span>Sample course link</span><span class="preview-button">Action</span>
@@ -91,7 +124,7 @@
       <a href="https://hdsb.elearningontario.ca/d2l/home" target="_blank" rel="noopener noreferrer">Open HDSB <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/RipLiquid/UW-Eclipse/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
     </nav>
-    <span class="version">Version 3.1.1</span>
+    <span class="version">Version 3.3.0</span>
   </footer>
 </body>
 </html>

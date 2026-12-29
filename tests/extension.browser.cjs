@@ -161,6 +161,27 @@ async function screenshots(context, popup, page, websiteOnly = false) {
     const second = await context.newPage();
     await second.goto(hdsb + "/d2l/le/content/123/Home");
     await expectTheme(second, "github");
+    for (const [mode, color] of [["nord", "#2e3440"], ["dracula", "#282a36"], ["midnight", "#10182b"]]) {
+      await popup.locator(`input[value="${mode}"]`).check();
+      for (const tab of [page, second]) {
+        await expectTheme(tab, mode);
+        await tab.waitForFunction(value => getComputedStyle(document.documentElement).getPropertyValue("--uw-page").trim() === value, color);
+      }
+    }
+    await popup.locator("#customization summary").click();
+    await popup.locator("#background-hex").fill("#142036");
+    await popup.locator("#text-hex").fill("#ffffaa");
+    await popup.locator("#accent-hex").fill("#aabbff");
+    await popup.locator("#apply-accent").click();
+    for (const tab of [page, second]) {
+      await tab.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--uw-page").trim() === "#142036");
+      assert.equal(await tab.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--uw-text").trim()), "#ffffaa");
+    }
+    await popup.locator("#reset-customization").click();
+    await second.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--uw-page").trim() === "#10182b");
+    await popup.locator("#customization summary").click();
+    await popup.locator('input[value="github"]').check();
+    await expectTheme(second, "github");
     await context.route(hdsb + "/d2l/lp/customwidgets/**", route => route.fulfill({
       contentType: "text/html", body: '<!doctype html><body style="background:white;color:#202122"><p>Tech Support</p></body>'
     }));

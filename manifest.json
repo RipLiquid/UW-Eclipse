@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "UW Eclipse",
-  "version": "3.1.1",
-  "description": "Customizable dark mode for Waterloo LEARN and HDSB Brightspace with GitHub Dark, OLED Dark and optional reading modes.",
+  "version": "3.3.0",
+  "description": "Customizable dark mode for Waterloo LEARN and HDSB Brightspace with five themes, custom colours and optional reading modes.",
   "permissions": ["storage"],
   "action": {
     "default_title": "UW Eclipse",

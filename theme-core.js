@@ -15,8 +15,9 @@
   const PDF_FRAME = ".d2l-fileviewer-rendered-pdf";
   const MATERIAL_FRAME = ".d2l-iframe-fit-user-content, .d2l-iframe-context-provider-allowed";
   const ACCENT_PROPERTIES = ["--uw-custom-accent", "--uw-custom-hover", "--uw-custom-selected"];
+  const PALETTE_PROPERTIES = ["page", "surface", "floating", "raised", "hover", "sunken", "border", "control-border", "border-subtle", "text", "subtle", "muted", "success", "warning", "error"];
   const DEFAULT_THEME = "github";
-  const THEMES = [DEFAULT_THEME, "oled", "site"];
+  const THEMES = [DEFAULT_THEME, "oled", "nord", "dracula", "midnight", "site"];
 
   function normalizeTheme(value) {
     // Old Native Dark and prototype preferences resolve to the new default.
@@ -534,6 +535,7 @@
       root.removeAttribute(READER_ATTRIBUTE);
       root.removeAttribute(WIDGET_ATTRIBUTE);
       clearAccent();
+      clearPalette();
     }
 
     function clearAccent() {
@@ -542,7 +544,20 @@
       }
     }
 
+    function clearPalette() {
+      for (const name of PALETTE_PROPERTIES) {
+        const property = `--uw-custom-palette-${name}`;
+        if (root.style.getPropertyValue(property)) root.style.removeProperty(property);
+      }
+    }
+
     function applyCustomization() {
+      for (const name of PALETTE_PROPERTIES) {
+        const property = `--uw-custom-palette-${name}`;
+        const value = customization.palette?.[name];
+        if (value && root.style.getPropertyValue(property) !== value) root.style.setProperty(property, value);
+        else if (!value && root.style.getPropertyValue(property)) root.style.removeProperty(property);
+      }
       if (customization.accent) {
         const accent = customization.accent;
         const values = [accent, `color-mix(in srgb, ${accent} 75%, white)`, customization.selected || `color-mix(in srgb, ${accent} 24%, var(--uw-surface))`];

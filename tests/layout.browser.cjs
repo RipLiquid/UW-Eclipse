@@ -252,7 +252,7 @@ async function testPopup(browser) {
   await page.locator("#customization summary").click();
   await auditPopup(page, "theme customization");
   await page.locator("#customization summary").click();
-  assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "site"]);
+  assert.deepEqual(await page.locator("input[name=mode]").evaluateAll(inputs => inputs.map(input => input.value)), ["github", "oled", "nord", "dracula", "midnight", "site"]);
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
   assert.equal(await issue.getAttribute("target"), "_blank");
@@ -311,6 +311,29 @@ async function testPopup(browser) {
   await page.getByRole("button", { name: "Manual", exact: true }).click();
   await page.getByRole("radio", { name: /Site default/ }).check();
   await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "site");
+  for (const [mode, accent] of [["nord", "#88c0d0"], ["dracula", "#bd93f9"], ["midnight", "#79b8ff"]]) {
+    await page.locator(`input[value="${mode}"]`).check();
+    await page.waitForFunction(([mode, accent]) => {
+      const saved = JSON.parse(sessionStorage.getItem("appearance"));
+      return saved.mode === mode && saved.accent === accent;
+    }, [mode, accent]);
+  }
+  await page.locator("#customization summary").click();
+  await page.locator("#background-hex").fill("#142036");
+  await page.locator("#text-hex").fill("#ffffaa");
+  await page.locator("#accent-hex").fill("#aabbff");
+  await page.locator("#apply-accent").click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance")).background === "#142036");
+  await page.reload();
+  await page.locator("#customization summary").click();
+  assert.equal(await page.locator("#background-hex").inputValue(), "#142036");
+  assert.equal(await page.locator("#text-hex").inputValue(), "#ffffaa");
+  assert.equal(await page.locator("#accent-hex").inputValue(), "#aabbff");
+  await page.locator("#text-hex").fill("invalid");
+  assert.equal(await page.locator("#apply-accent").isDisabled(), true);
+  await page.locator("#reset-customization").click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance")).background === null);
+  assert.equal(await page.locator("#accent-hex").inputValue(), "#79b8ff");
   console.log("Popup preferences, system changes, invalid schedules, persisted times, manual return and Issues link passed");
   await page.close();
 }
@@ -358,6 +381,19 @@ async function testAutomaticAppearance(browser) {
   await expectTheme(first, "github");
   await expectTheme(second, "github");
 
+  for (const [mode, pageColor] of [["nord", "#2e3440"], ["dracula", "#282a36"], ["midnight", "#10182b"]]) {
+    await first.evaluate(mode => saveAppearance({ mode }), mode);
+    for (const tab of [first, second]) {
+      await expectTheme(tab, mode);
+      await tab.waitForFunction(color => getComputedStyle(document.documentElement).getPropertyValue("--uw-page").trim() === color, pageColor);
+    }
+  }
+  await first.evaluate(() => saveAppearance({ mode: "midnight", background: "#142036", text: "#ffffaa", accent: "#aabbff" }));
+  await second.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--uw-page").trim() === "#142036");
+  assert.equal(await second.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--uw-text").trim()), "#ffffaa");
+  await first.evaluate(() => saveAppearance({ mode: "site" }));
+  await expectTheme(second, null);
+  assert.equal(await second.locator("html").evaluate(el => el.style.getPropertyValue("--uw-custom-palette-page")), "");
   await first.evaluate(() => saveAppearance({ mode: "oled", automation: "system" }));
   await expectTheme(first, null);
   await expectTheme(second, null);

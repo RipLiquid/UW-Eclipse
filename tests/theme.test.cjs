@@ -53,7 +53,7 @@ test("other hosts, SSO, and course-authored files are outside the theme", () => 
 
 test("defaults to GitHub Dark and migrates retired theme preferences", () => {
   assert.equal(DEFAULT_THEME, "github");
-  assert.deepEqual(THEMES, ["github", "oled", "site"]);
+  assert.deepEqual(THEMES, ["github", "oled", "nord", "dracula", "midnight", "site"]);
   for (const mode of THEMES) {
     assert.equal(normalizeTheme(mode), mode);
   }
