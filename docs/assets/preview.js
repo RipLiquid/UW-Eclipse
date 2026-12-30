@@ -5,7 +5,10 @@ const caption = document.getElementById("palette-caption");
 const buttons = document.querySelectorAll("[data-palette]");
 const palettes = {
   github: { description: "Cool charcoal and blue", name: "GitHub Dark" },
-  oled: { description: "True-black page background", name: "OLED Dark" }
+  oled: { description: "True-black page background", name: "OLED Dark" },
+  nord: { description: "Arctic blue-grey", name: "Nord" },
+  dracula: { description: "Violet on charcoal", name: "Dracula" },
+  midnight: { description: "Deep navy blue", name: "Midnight" }
 };
 
 for (const button of buttons) {

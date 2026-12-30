@@ -1,12 +1,12 @@
 # UW Eclipse privacy policy
 
-Effective for version 3.1.0.
+Effective for version 3.3.2.
 
-UW Eclipse changes the visual appearance of Waterloo LEARN and HDSB Brightspace. Its single purpose is to provide configurable dark themes for the learning platform.
+UW Eclipse changes the visual appearance of Waterloo LEARN and supported Brightspace interfaces. Its single purpose is to provide configurable dark themes for the learning platform.
 
 ## Data and storage
 
-The extension stores your selected palette, accent colour, contrast, reading preference, switching mode and schedule times using local browser extension storage. Previous versions may have a legacy theme preference in that same storage. These settings remain on your device.
+The extension stores your selected palette, background, text and accent colours, contrast, reading preference, switching mode and schedule times using local browser extension storage. Previous versions may have a legacy theme preference in that same storage. These settings remain on your device.
 
 UW Eclipse applies CSS and observes interface changes on supported Brightspace pages so newly rendered components can be themed. It does not collect, retain, sell, share or transmit your account information, grades, submissions, messages, course materials or browsing history. There are no analytics, advertising integrations or remote code downloads.
 
@@ -19,7 +19,7 @@ The extension uses your device's local time and system appearance preference for
 
 ## External links
 
-The popup contains links to Waterloo LEARN, HDSB Brightspace and the project's GitHub Issues page. Opening them takes you to those services, which have their own privacy practices. If you voluntarily file an issue, its contents are governed by GitHub's privacy practices. Avoid including private course or account information in public reports.
+The popup contains links to Waterloo LEARN and the project's GitHub Issues page. Opening them takes you to those services, which have their own privacy practices. If you voluntarily file an issue, its contents are governed by GitHub's privacy practices. Avoid including private course or account information in public reports.
 
 ## Managing your preferences
 
