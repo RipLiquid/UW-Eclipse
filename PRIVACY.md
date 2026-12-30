@@ -1,6 +1,6 @@
 # UW Eclipse privacy policy
 
-Effective for version 3.3.2.
+Effective for version 3.4.0.
 
 UW Eclipse changes the visual appearance of Waterloo LEARN and supported Brightspace interfaces. Its single purpose is to provide configurable dark themes for the learning platform.
 

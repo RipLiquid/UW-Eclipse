@@ -249,6 +249,22 @@ async function testPopup(browser) {
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.waitForFunction(() => document.querySelector("header img")?.naturalWidth === 48);
   await auditPopup(page, "manual");
+  // A drag previews different cards visually, but persists only the final selection.
+  const firstHandle = await page.locator('input[value="github"]').boundingBox();
+  const draculaHandle = await page.locator('input[value="dracula"]').boundingBox();
+  await page.mouse.move(firstHandle.x + firstHandle.width / 2, firstHandle.y + firstHandle.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(draculaHandle.x + draculaHandle.width / 2, draculaHandle.y + draculaHandle.height / 2, {steps: 8});
+  assert.equal(await page.locator('input[value="dracula"]').isChecked(), true);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("appearance")), null);
+  await page.mouse.up();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "dracula");
+  await page.waitForFunction(() => !document.querySelector('input[value="github"]').disabled);
+  await page.locator('input[value="github"]').check();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("appearance"))?.mode === "github");
+  await page.waitForFunction(() => !document.querySelector('input[value="github"]').disabled);
+  assert.equal(await page.locator('.theme-option:has(input:checked)').count(), 1);
+  assert.ok(await page.locator('.theme-rail').evaluate(el => el.getBoundingClientRect().height < 280));
   await page.locator("#customization summary").click();
   await auditPopup(page, "theme customization");
   await page.locator("#customization summary").click();
@@ -256,7 +272,7 @@ async function testPopup(browser) {
   const issue = page.getByRole("link", { name: "Report an issue" });
   assert.equal(await issue.getAttribute("href"), "https://github.com/RipLiquid/UW-Eclipse/issues");
   assert.equal(await issue.getAttribute("target"), "_blank");
-  await page.evaluate(() => sessionStorage.setItem("mode", "native"));
+  await page.evaluate(() => { sessionStorage.removeItem("appearance"); sessionStorage.setItem("mode", "native"); });
   await page.reload();
   await page.waitForFunction(() => document.querySelector("input[name=mode]:checked")?.value === "github");
   await page.getByRole("radio", { name: /GitHub Dark/ }).focus();
@@ -291,7 +307,7 @@ async function testPopup(browser) {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.waitForFunction(() => document.getElementById("message").textContent.includes("System high contrast"));
   assert.equal(await page.locator(".swatch").first().isVisible(), false);
-  assert.equal(await page.locator(".theme-option").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s");
+  assert.equal(await page.locator(".theme-card").first().evaluate(el => getComputedStyle(el).transitionDuration), "0s");
   await auditPopup(page, "forced colors");
   await page.emulateMedia({ forcedColors: "none", reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 336, height: 650 });

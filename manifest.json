@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "UW Eclipse",
-  "version": "3.3.2",
+  "version": "3.4.0",
   "description": "Free dark mode for Waterloo LEARN with five themes, custom colours, automatic switching and optional reading modes.",
   "permissions": ["storage"],
   "action": {
