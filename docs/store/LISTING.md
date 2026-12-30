@@ -7,13 +7,14 @@
 - Language: English
 - Repository: https://github.com/RipLiquid/UW-Eclipse
 - Support: https://github.com/RipLiquid/UW-Eclipse/issues
-- Privacy policy: https://github.com/RipLiquid/UW-Eclipse/blob/main/PRIVACY.md (available after merge)
+- Privacy policy: https://uweclipse.com/privacy.html
+- Official website: https://uweclipse.com/
 
 ### Description
 
 UW Eclipse brings a modern dark mode to University of Waterloo LEARN, designed around the familiar course interface.
 
-Choose GitHub Dark for cool charcoal surfaces or OLED Dark for a true-black background. Pick a preset accent or enter your own colour, increase interface contrast, and switch manually, follow your system appearance, or set a daily dark-mode schedule using your local time.
+Choose GitHub Dark, OLED Dark, Nord, Dracula or Midnight. Customize background, text and accent colours with live sample preview and contrast adjustments. Switch manually, follow your system appearance or set a daily schedule.
 
 The extension styles supported LEARN interface components as they render, including menus, course content, calendars, tables, and other common student tools. It also improves keyboard focus visibility and respects high-contrast preferences.
 

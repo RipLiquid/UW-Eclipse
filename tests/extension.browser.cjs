@@ -123,6 +123,13 @@ async function screenshots(context, popup, page, websiteOnly = false) {
   await popup.locator('input[value="oled"]').check();
   await expectTheme(page, "oled");
   await page.screenshot({ path: path.join(directory, websiteOnly ? "math137-waterloo-oled.png" : "oled-dark.png") });
+  if (websiteOnly) {
+    for (const mode of ["nord", "dracula", "midnight"]) {
+      await popup.locator(`input[value="${mode}"]`).check();
+      await expectTheme(page, mode);
+      await page.screenshot({ path: path.join(directory, `math137-waterloo-${mode}.png`) });
+    }
+  }
   await popup.locator('input[value="github"]').check();
   if (websiteOnly) return;
   await popup.locator("#automation").click();

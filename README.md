@@ -2,9 +2,9 @@
 
 <img src="icons/128.png" alt="UW Eclipse logo" width="96" height="96">
 
-A native-feeling dark mode extension for University of Waterloo LEARN and HDSB Brightspace, built for a more comfortable browsing experience.
+A native-feeling dark mode extension for University of Waterloo LEARN, built for a more comfortable browsing experience.
 
-[Website](https://uweclipse.com/) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
+[Website](https://uweclipse.com/) · [Install & troubleshooting](https://uweclipse.com/install.html) · [Themes](https://uweclipse.com/themes.html) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
 
 ## Preview
 
@@ -25,11 +25,13 @@ Demonstration course with synthetic content.
 
 ## Installation
 
-Load the extension from source in Chrome or Edge.
+[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/uw-eclipse/nbhmjlgidjbcmlnbieoafhjnaebioeoh).
+
+For local development, load the extension from source in Chrome or Edge.
 
 1. Open `chrome://extensions` or `edge://extensions` and enable Developer mode.
 2. Select **Load unpacked** and choose the folder containing `manifest.json`.
-3. Refresh Waterloo LEARN or HDSB Brightspace and choose your theme from the UW Eclipse toolbar icon.
+3. Refresh Waterloo LEARN and choose your theme from the UW Eclipse toolbar icon.
 
 Firefox 142+ is supported through a [temporary add-on installation](docs/development/README.md#firefox).
 

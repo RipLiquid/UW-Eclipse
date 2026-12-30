@@ -6,16 +6,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d1117">
   <title>UW Eclipse – Dark Mode for Waterloo LEARN</title>
-  <meta name="description" content="Give University of Waterloo LEARN a native-feeling dark mode with UW Eclipse. Choose GitHub Dark or OLED Dark, follow your system, or schedule your theme.">
+  <meta name="description" content="Free Waterloo LEARN dark mode extension with five themes, custom background, text and accent colours, automatic switching and reading modes.">
   <link rel="canonical" href="https://uweclipse.com/">
   <link rel="icon" type="image/png" href="assets/eclipse.png" sizes="128x128">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="UW Eclipse">
   <meta property="og:title" content="UW Eclipse – Dark Mode for Waterloo LEARN">
-  <meta property="og:description" content="Two dark themes, automatic switching, and a familiar Waterloo LEARN interface.">
+  <meta property="og:description" content="Five dark themes, custom colours and automatic switching for Waterloo LEARN.">
   <meta property="og:url" content="https://uweclipse.com/">
   <meta property="og:image" content="https://uweclipse.com/assets/math137-waterloo-github.png">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="UW Eclipse – Dark Mode for Waterloo LEARN">
+  <meta name="twitter:description" content="Five dark themes, custom colours and automatic switching for Waterloo LEARN.">
+  <meta name="twitter:image" content="https://uweclipse.com/assets/math137-waterloo-github.png">
+  <meta property="og:image:alt" content="Synthetic MATH 137 course preview in GitHub Dark">
   <link rel="stylesheet" href="assets/site.css">
   <script src="assets/preview.js" defer></script>
   <script type="application/ld+json">
@@ -34,9 +38,11 @@
     "name": "UW Eclipse",
     "applicationCategory": "BrowserApplication",
     "operatingSystem": "Chrome, Edge, Firefox",
-    "description": "Dark mode browser extension for University of Waterloo LEARN and HDSB Brightspace with GitHub Dark, OLED Dark, custom accent colours and optional reading modes.",
+    "description": "Free dark mode browser extension for University of Waterloo LEARN (D2L Brightspace), with five themes, custom colours, automatic switching and optional reading modes.",
     "url": "https://uweclipse.com/",
-    "softwareVersion": "3.1.0",
+    "softwareVersion": "3.3.2",
+    "image": "https://uweclipse.com/assets/eclipse.png",
+    "downloadUrl": "https://uweclipse.com/install.html",
     "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CAD"},
     "author": {"@type": "Person", "name": "RipLiquid", "url": "https://github.com/RipLiquid"}
   }
@@ -51,8 +57,8 @@
         <span>UW Eclipse</span>
       </a>
       <nav aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#install">Install</a>
+        <a href="themes.html">Themes</a>
+        <a href="install.html">Install</a>
         <a href="#faq">FAQ</a>
         <a class="nav-source github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">GitHub</a>
       </nav>
@@ -63,9 +69,9 @@
       <div class="hero-copy">
         <p class="product-note">A browser extension for Waterloo students</p>
         <h1 id="hero-title">Dark mode for<br> Waterloo LEARN</h1>
-        <p class="intro">A familiar course interface with softer charcoal surfaces, true-black OLED, and dark mode that follows your study hours.</p>
+        <p class="intro">Give your Waterloo LEARN courses a comfortable dark theme. Choose five palettes, customize your colours and switch automatically with your study schedule.</p>
         <div class="actions">
-          <a class="button primary" href="#install">Get UW Eclipse <span aria-hidden="true">↗</span></a>
+          <a class="button primary" href="https://chromewebstore.google.com/detail/uw-eclipse/nbhmjlgidjbcmlnbieoafhjnaebioeoh">Get UW Eclipse <span aria-hidden="true">↗</span></a>
           <a class="button secondary github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">View on GitHub</a>
         </div>
         <p class="support-note">Free to use <span aria-hidden="true">·</span> Chrome, Edge &amp; Firefox</p>
@@ -76,6 +82,9 @@
           <div class="palette-control" role="group" aria-label="Preview appearance">
             <button type="button" data-palette="github" data-preview-src="assets/math137-waterloo-github.png" aria-pressed="true"><span class="palette-chip github-chip"></span>GitHub Dark</button>
             <button type="button" data-palette="oled" data-preview-src="assets/math137-waterloo-oled.png" aria-pressed="false"><span class="palette-chip oled-chip"></span>OLED Dark</button>
+            <button type="button" data-palette="nord" data-preview-src="assets/math137-waterloo-nord.png" aria-pressed="false"><span class="palette-chip nord-chip"></span>Nord</button>
+            <button type="button" data-palette="dracula" data-preview-src="assets/math137-waterloo-dracula.png" aria-pressed="false"><span class="palette-chip dracula-chip"></span>Dracula</button>
+            <button type="button" data-palette="midnight" data-preview-src="assets/math137-waterloo-midnight.png" aria-pressed="false"><span class="palette-chip midnight-chip"></span>Midnight</button>
           </div>
         </div>
         <div class="preview-scroll" tabindex="0" aria-label="Scrollable course preview">
@@ -93,7 +102,7 @@
       <div class="feature-list">
         <article>
           <h3>Choose your dark mode</h3>
-          <p>GitHub Dark uses a cool graphite palette. OLED Dark gives your page a true-black background. Customize the accent colours and contrast in either theme.</p>
+          <p>Choose GitHub Dark, OLED Dark, Nord, Dracula or Midnight. Customize background, text and accent colours, then preview the result before applying. <a href="themes.html">Explore all five themes.</a></p>
           <div class="tone-pair" aria-hidden="true"><div><span class="tones github-tones"><i></i><i></i><i></i></span>GitHub Dark</div><div><span class="tones oled-tones"><i></i><i></i><i></i></span>OLED Dark</div></div>
         </article>
         <article>
@@ -116,9 +125,9 @@
     <section class="install shell" id="install" aria-labelledby="install-title">
       <div class="install-copy">
         <h2 id="install-title">Get UW Eclipse</h2>
-        <p>Install UW Eclipse from its source in Chrome or Edge, or test the Firefox add-on using the installation guide.</p>
+        <p>Install the free extension on Chrome, Edge or Firefox. The installation and troubleshooting guide explains each browser and how to restore the original appearance.</p>
         <div class="actions">
-          <a class="button primary github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">Install from GitHub</a>
+          <a class="button primary" href="install.html">Installation guide</a>
         </div>
       </div>
       <ol class="install-steps">
@@ -131,8 +140,9 @@
     <section class="faq shell" id="faq" aria-labelledby="faq-title">
       <div class="section-heading"><h2 id="faq-title">Frequently asked questions</h2></div>
       <div class="faq-list">
-        <details><summary>How do I enable dark mode on Waterloo LEARN?</summary><p>Install UW Eclipse in Chrome, Edge or Firefox, open LEARN, and choose GitHub Dark or OLED Dark in the extension toolbar popup. GitHub Dark is the default.</p></details>
-        <details><summary>Does UW Eclipse work with Brightspace?</summary><p>UW Eclipse is designed specifically for the University of Waterloo’s LEARN site, which uses D2L Brightspace. It styles supported LEARN pages and interface frames, and version 3.1 also supports HDSB Brightspace.</p></details>
+        <details><summary>How do I enable dark mode on Waterloo LEARN?</summary><p>Install UW Eclipse in Chrome, Edge or Firefox, open LEARN, and choose any of five palettes in the extension toolbar popup. GitHub Dark is the default.</p></details>
+        <details><summary>Does UW Eclipse work with Brightspace?</summary><p>UW Eclipse is designed specifically for the University of Waterloo’s LEARN site, which uses D2L Brightspace. It styles supported Waterloo LEARN pages and interface frames.</p></details>
+        <details><summary>Can I customize the background, text and accent colours?</summary><p>Yes. Open Customize theme in the extension, choose colours, preview the palette and select Apply colours. The extension adjusts colours for dark-mode readability. See the <a href="themes.html">theme guide</a>.</p></details>
         <details><summary>Can I turn dark mode off or schedule it?</summary><p>Yes. Select Manual and Site default to restore the original appearance. Choose Follow system appearance or Scheduled dark mode for automatic switching.</p></details>
         <details><summary>Will it change my quizzes or course documents?</summary><p>Active quiz attempts, live survey workflows, self-registration and external tools retain their original appearance. Optional reading modes dim PDF previews or darken supported HTML course pages. Lists and supported completed-result pages may be themed.</p></details>
         <details><summary>Does UW Eclipse collect personal information?</summary><p>Appearance preferences are stored locally. The extension does not collect or transmit account information, grades, messages, or course content. See the <a href="privacy.html">privacy policy</a>.</p></details>
@@ -143,7 +153,7 @@
   <footer class="site-footer">
     <div class="shell footer-inner">
       <div class="footer-brand"><a class="brand" href="./"><img src="assets/eclipse.png" alt="" width="32" height="32"><span>UW Eclipse</span></a></div>
-      <nav aria-label="Footer navigation"><a href="privacy.html">Privacy</a><a href="https://github.com/RipLiquid/UW-Eclipse/issues">Report an issue</a><a class="github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">Star on GitHub</a></nav>
+      <nav aria-label="Footer navigation"><a href="install.html">Install &amp; help</a><a href="themes.html">Themes</a><a href="changelog.html">Changelog</a><a href="privacy.html">Privacy</a><a href="https://github.com/RipLiquid/UW-Eclipse/issues">Report an issue</a><a class="github-link" href="https://github.com/RipLiquid/UW-Eclipse"><img class="github-mark" src="assets/github-mark.svg" alt="" width="16" height="16">Star on GitHub</a></nav>
     </div>
     <!-- Design refined using Unslop by Damir Sokolovsky (https://github.com/heydamir/unslop). -->
   </footer>
