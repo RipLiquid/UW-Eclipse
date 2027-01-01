@@ -3,6 +3,7 @@
 const { DEFAULT_APPEARANCE, ACCENT_PRESETS, PALETTES, paletteFor, themePalette, normalizeAppearance, readableAccent, accentSelection, createAppearanceScheduler } = UWEclipseAppearance;
 const extensionApi = globalThis.browser ?? chrome;
 const options = [...document.querySelectorAll("input[name=mode]")];
+const themeRail = document.getElementById("theme-rail");
 const switching = document.getElementById("switching");
 const automation = document.getElementById("automation");
 const automationValue = document.getElementById("automation-value");
@@ -188,14 +189,59 @@ async function save(next) {
   }
 }
 
-for (const option of options) {
-  option.addEventListener("change", () => {
-    const previousDefault = paletteFor(preferences.mode).accent;
-    const usesDefault = preferences.accent === previousDefault || (preferences.mode === "site" && Object.values(PALETTES).some(palette => palette.accent === preferences.accent));
-    const accent = option.value !== "site" && usesDefault ? paletteFor(option.value).accent : preferences.accent;
-    save({ ...preferences, mode: option.value, accent });
-  });
+function selectTheme(option) {
+  if (option.disabled || option.value === preferences.mode) return;
+  const previousDefault = paletteFor(preferences.mode).accent;
+  const usesDefault = preferences.accent === previousDefault || (preferences.mode === "site" && Object.values(PALETTES).some(palette => palette.accent === preferences.accent));
+  const accent = option.value !== "site" && usesDefault ? paletteFor(option.value).accent : preferences.accent;
+  save({ ...preferences, mode: option.value, accent });
 }
+
+for (const option of options) option.addEventListener("change", () => selectTheme(option));
+
+// Dragging a radio handle previews the nearest stop without writing storage on every move.
+// Measure the stops before expanding a different card so the drag does not chase the animation.
+let drag = null;
+themeRail.addEventListener("pointerdown", event => {
+  if (!options.includes(event.target) || event.target.disabled || !event.isPrimary || event.button !== 0) return;
+  drag = {
+    id: event.pointerId,
+    startY: event.clientY,
+    moved: false,
+    selected: event.target,
+    stops: options.filter(option => option.getClientRects().length).map(option => {
+      const bounds = option.getBoundingClientRect();
+      return { option, y: bounds.top + bounds.height / 2 };
+    })
+  };
+});
+window.addEventListener("pointermove", event => {
+  if (!drag || drag.id !== event.pointerId || (!drag.moved && Math.abs(event.clientY - drag.startY) < 5)) return;
+  if (!drag.moved) {
+    drag.moved = true;
+    themeRail.setPointerCapture(event.pointerId);
+  }
+  const nearest = drag.stops.reduce((closest, stop) => Math.abs(stop.y - event.clientY) < Math.abs(closest.y - event.clientY) ? stop : closest);
+  drag.selected = nearest.option;
+  nearest.option.checked = true;
+});
+function finishDrag(event, cancel = false) {
+  if (!drag || drag.id !== event.pointerId) return;
+  const { moved, selected } = drag;
+  drag = null;
+  if (!moved) return;
+  if (cancel) {
+    options.find(option => option.value === preferences.mode).checked = true;
+    return;
+  }
+  selected.focus({ preventScroll: true });
+  selectTheme(selected);
+}
+window.addEventListener("pointerup", event => finishDrag(event));
+window.addEventListener("pointercancel", event => finishDrag(event, true));
+themeRail.addEventListener("lostpointercapture", event => {
+  if (event.target === themeRail) finishDrag(event, true);
+});
 
 for (const button of presetButtons) {
   button.addEventListener("click", () => save({ ...preferences, accent: button.dataset.accent }));

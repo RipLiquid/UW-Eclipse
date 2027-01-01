@@ -14,17 +14,19 @@
     <div><h1>UW Eclipse</h1><p>Waterloo LEARN</p></div>
   </header>
   <main>
-    <span class="control-label" id="switching-label">Switching</span>
-    <details class="switching-control" id="switching">
-      <summary id="automation" aria-labelledby="switching-label automation-value">
-        <span id="automation-value">Manual</span>
-      </summary>
-      <div class="switching-options" role="group" aria-label="Switching options">
-        <button type="button" data-automation="manual" aria-pressed="true">Manual</button>
-        <button type="button" data-automation="system" aria-pressed="false">Follow system appearance</button>
-        <button type="button" data-automation="schedule" aria-pressed="false">Scheduled dark mode</button>
-      </div>
-    </details>
+    <div class="switching-row">
+      <span class="control-label" id="switching-label">Switching</span>
+      <details class="switching-control" id="switching">
+        <summary id="automation" aria-labelledby="switching-label automation-value">
+          <span id="automation-value">Manual</span>
+        </summary>
+        <div class="switching-options" role="group" aria-label="Switching options">
+          <button type="button" data-automation="manual" aria-pressed="true">Manual</button>
+          <button type="button" data-automation="system" aria-pressed="false">Follow system appearance</button>
+          <button type="button" data-automation="schedule" aria-pressed="false">Scheduled dark mode</button>
+        </div>
+      </details>
+    </div>
     <div id="schedule" class="schedule" hidden>
       <div class="time-fields">
         <label>Dark starts <input type="time" id="start" value="20:00" aria-describedby="message" required></label>
@@ -34,36 +36,50 @@
     </div>
     <fieldset>
       <legend id="appearance-legend">Appearance</legend>
-      <label class="theme-option">
-        <input type="radio" name="mode" value="github">
-        <span class="swatch github" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>GitHub Dark</strong><small>Cool charcoal · Default</small></span>
-      </label>
-      <label class="theme-option">
-        <input type="radio" name="mode" value="oled">
-        <span class="swatch oled" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>OLED Dark</strong><small>True black page background</small></span>
-      </label>
-      <label class="theme-option">
-        <input type="radio" name="mode" value="nord">
-        <span class="swatch nord" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Nord</strong><small>Arctic blue-grey</small></span>
-      </label>
-      <label class="theme-option">
-        <input type="radio" name="mode" value="dracula">
-        <span class="swatch dracula" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Dracula</strong><small>Violet on charcoal</small></span>
-      </label>
-      <label class="theme-option">
-        <input type="radio" name="mode" value="midnight">
-        <span class="swatch midnight" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Midnight</strong><small>Deep navy blue</small></span>
-      </label>
-      <label class="theme-option" id="site-option">
-        <input type="radio" name="mode" value="site">
-        <span class="swatch site" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span><strong>Site default</strong><small>Restore the site appearance</small></span>
-      </label>
+      <div class="theme-rail" id="theme-rail">
+        <label class="theme-option" title="GitHub Dark">
+          <input type="radio" name="mode" value="github">
+          <span class="theme-card">
+            <span class="theme-description"><strong>GitHub Dark</strong><small>Cool charcoal · Default</small></span>
+            <span class="swatch github" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+        <label class="theme-option" title="OLED Dark">
+          <input type="radio" name="mode" value="oled">
+          <span class="theme-card">
+            <span class="theme-description"><strong>OLED Dark</strong><small>True black page background</small></span>
+            <span class="swatch oled" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+        <label class="theme-option" title="Nord">
+          <input type="radio" name="mode" value="nord">
+          <span class="theme-card">
+            <span class="theme-description"><strong>Nord</strong><small>Arctic blue-grey</small></span>
+            <span class="swatch nord" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+        <label class="theme-option" title="Dracula">
+          <input type="radio" name="mode" value="dracula">
+          <span class="theme-card">
+            <span class="theme-description"><strong>Dracula</strong><small>Violet on charcoal</small></span>
+            <span class="swatch dracula" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+        <label class="theme-option" title="Midnight">
+          <input type="radio" name="mode" value="midnight">
+          <span class="theme-card">
+            <span class="theme-description"><strong>Midnight</strong><small>Deep navy blue</small></span>
+            <span class="swatch midnight" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+        <label class="theme-option" id="site-option" title="Site default">
+          <input type="radio" name="mode" value="site">
+          <span class="theme-card">
+            <span class="theme-description"><strong>Site default</strong><small>Restore the site appearance</small></span>
+            <span class="swatch site" aria-hidden="true"><i></i><i></i><i></i></span>
+          </span>
+        </label>
+      </div>
     </fieldset>
     <details class="customization" id="customization">
       <summary><span>Customize theme</span><span class="accent-indicator" aria-hidden="true"></span></summary>
@@ -123,7 +139,7 @@
       <a href="https://learn.uwaterloo.ca/d2l/home" target="_blank" rel="noopener noreferrer">Open LEARN <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/RipLiquid/UW-Eclipse/issues" target="_blank" rel="noopener noreferrer">Report an issue <span aria-hidden="true">↗</span></a>
     </nav>
-    <span class="version">Version 3.3.2</span>
+    <span class="version" aria-label="Version 3.4.0">3.4.0</span>
   </footer>
 </body>
 </html>

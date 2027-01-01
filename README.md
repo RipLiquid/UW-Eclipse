@@ -4,7 +4,7 @@
 
 A native-feeling dark mode extension for University of Waterloo LEARN, built for a more comfortable browsing experience.
 
-[Website](https://uweclipse.com/) · [Install & troubleshooting](https://uweclipse.com/install.html) · [Themes](https://uweclipse.com/themes.html) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
+[Chrome Web Store](https://chromewebstore.google.com/detail/uw-eclipse/nbhmjlgidjbcmlnbieoafhjnaebioeoh) · [Website](https://uweclipse.com/) · [Install & troubleshooting](https://uweclipse.com/install.html) · [Themes](https://uweclipse.com/themes.html) · [Report an issue](https://github.com/RipLiquid/UW-Eclipse/issues)
 
 ## Preview
 
@@ -36,6 +36,8 @@ For local development, load the extension from source in Chrome or Edge.
 Firefox 142+ is supported through a [temporary add-on installation](docs/development/README.md#firefox).
 
 ## Development
+
+The latest development updates and source code are always available here on GitHub. Store releases follow after review.
 
 [**Development & validation →**](docs/development/README.md)
 
