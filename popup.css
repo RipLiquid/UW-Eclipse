@@ -2,11 +2,13 @@
   --popup-accent: #58a6ff;
   --popup-accent-hover: #84c4ff;
   --popup-selected: #1f3450;
-  --glass: linear-gradient(155deg, #1b2531 0%, #141b24 30%, #11171e 90%);
-  --glass-shadow: inset 0 1px 0 rgb(205 222 242 / 7%), 0 2px 6px rgb(0 0 0 / 18%);
+  --glass: radial-gradient(ellipse at 23% 0%, rgb(209 231 255 / 24%), transparent 54%), radial-gradient(ellipse at 95% 100%, rgb(100 152 209 / 17%), transparent 56%), linear-gradient(176deg, rgb(92 124 161 / 20%), rgb(14 23 35 / 55%) 32%, rgb(11 20 30 / 64%) 72%, rgb(68 100 135 / 24%));
+  --glass-shadow: inset 0 1px 1px rgb(229 243 255 / 46%), inset 1px 0 3px rgb(177 212 245 / 15%), inset 0 -2px 3px rgb(135 179 222 / 14%), inset -1px -1px 6px rgb(0 0 0 / 33%), 0 3px 10px rgb(0 0 0 / 32%);
+  --glass-selected: radial-gradient(ellipse at 20% 0%, rgb(210 231 255 / 28%), transparent 54%), radial-gradient(ellipse at 95% 100%, color-mix(in srgb, var(--popup-accent) 22%, transparent), transparent 65%), linear-gradient(168deg, color-mix(in srgb, var(--popup-accent) 22%, transparent), rgb(16 26 39 / 66%) 57%, rgb(38 61 88 / 34%));
+  --glass-filter: blur(14px) saturate(160%);
   color-scheme: dark;
   font: 14px system-ui, sans-serif;
-  background: #0d1117;
+  background: radial-gradient(ellipse at 95% 8%, #23364b 0%, transparent 37%), radial-gradient(ellipse at 3% 64%, #1b2d42 0%, transparent 48%), #0d1117;
   color: #e6edf3;
 }
 * { box-sizing: border-box; }
@@ -93,17 +95,18 @@ footer a:hover { color: var(--popup-accent-hover); text-decoration: underline; }
   padding: 6px;
   border: 1px solid #768390;
   border-radius: 12px;
-  background: #1c2128;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
+  background: var(--glass);
+  box-shadow: var(--glass-shadow), 0 8px 24px rgb(0 0 0 / 32%);
 }
 .switching-options button {
   display: flex;
   justify-content: space-between;
   align-items: center;
   min-height: 37px;
-  border: 1px solid transparent;
+  border: 1px solid #586573;
   border-radius: 8px;
-  background: transparent;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
   color: #e6edf3;
   padding: 7px 10px;
   font: inherit;
@@ -111,25 +114,26 @@ footer a:hover { color: var(--popup-accent-hover); text-decoration: underline; }
   text-align: left;
   cursor: pointer;
 }
-.switching-options button:hover { background: #292e36; }
-.switching-options button[aria-pressed="true"] { border-color: var(--popup-accent); background: var(--popup-selected); }
+.switching-options button:hover { border-color: var(--popup-accent); }
+.switching-options button[aria-pressed="true"] { border-color: var(--popup-accent); background: var(--glass-selected); }
 .switching-options button[aria-pressed="true"]::after { content: "✓"; color: var(--popup-accent); }
 .switching-control summary[aria-disabled="true"], button:disabled { cursor: default; opacity: .65; }
 input[type="time"] {
   font: inherit;
   color: #e6edf3;
-  background: #161b22;
+  background: var(--glass);
+  box-shadow: var(--glass-shadow);
   border: 1px solid #768390;
   border-radius: 7px;
   min-height: 36px;
   padding: 6px 9px;
 }
-.schedule { margin: -5px 0 15px; padding: 10px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; }
+.schedule { margin: -5px 0 15px; padding: 10px; border: 1px solid #586573; border-radius: 10px; background: var(--glass); box-shadow: var(--glass-shadow); }
 .time-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .time-fields label { display: grid; gap: 5px; font-size: 11px; color: #b1bac4; }
 .time-fields input { width: 100%; min-width: 0; }
 .schedule-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 8px; }
-#save-schedule { border: 1px solid #768390; border-radius: 7px; padding: 5px 8px; background: #21262d; color: var(--popup-accent); font: 600 11px system-ui, sans-serif; cursor: pointer; }
+#save-schedule { border: 1px solid #768390; border-radius: 7px; padding: 5px 8px; background: var(--glass); box-shadow: var(--glass-shadow); color: var(--popup-accent); font: 600 11px system-ui, sans-serif; cursor: pointer; }
 #save-schedule:hover:not(:disabled) { border-color: var(--popup-accent); }
 #save-schedule:disabled { color: #b1bac4; cursor: default; }
 input[aria-invalid="true"] { border-color: #ff919a; }
@@ -174,14 +178,38 @@ input[aria-invalid="true"] { border-color: #ff919a; }
 
 /* Retain all controls and labels when the popup is enlarged or constrained. */
 
+/* Optical glass: translucent materials sample the ambient popup background. */
+.theme-option:has(input:checked) .theme-card,
+.switching-control summary,
+.switching-options,
+.switching-options button,
+.schedule,
+.time-fields input,
+#save-schedule,
+.customization {
+  -webkit-backdrop-filter: var(--glass-filter);
+  backdrop-filter: var(--glass-filter);
+}
+.switching-control summary, .switching-options, .switching-options button, .schedule, .customization { border-color: #899aaf; }
 .switching-options button { overflow-wrap: anywhere; }
+.switching-options button:hover, .switching-control summary:hover, .customization:hover { border-color: var(--popup-accent); }
+.switching-options button[aria-pressed="true"] { border-color: var(--popup-accent); }
+/* Preserve clear controls in forced-color mode, where gradients are removed. */
+@media (forced-colors: active) {
+  .theme-option:has(input:checked) .theme-card, .switching-control summary, .switching-options,
+  .switching-options button, .schedule, .time-fields input, #save-schedule, .customization {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
 @media (prefers-contrast: more) {
-  .theme-card, .switching-control summary, .switching-options,
+  .theme-card, .switching-control summary, .switching-options, .switching-options button, .schedule, .customization,
   input[type="time"], footer a, #save-schedule { border-color: #b1bac4; }
 }
 @media (forced-colors: active) {
   :root { color-scheme: light dark; }
-  .theme-card, .switching-control summary, .switching-options,
+  .theme-card, .switching-control summary, .switching-options, .switching-options button, .schedule, .customization,
   input[type="time"], footer a, #save-schedule { border-color: ButtonText; }
   .theme-option:has(input:checked) .theme-card, .switching-options button[aria-pressed="true"], .material-choices label:has(input:checked) {
     border-color: Highlight;
